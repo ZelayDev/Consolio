@@ -1,6 +1,6 @@
 namespace Consolio.Tetromino
 {
-    internal sealed class Theme
+    public sealed class Theme
     {
         public static readonly Theme Default = new();
         
@@ -49,7 +49,7 @@ namespace Consolio.Tetromino
             }
         } =
         [
-            new(20, 20, 20),
+            new(40, 40, 40),
             new(65, 65, 65),
             new(0, 240, 240),
             new(240, 240, 0),

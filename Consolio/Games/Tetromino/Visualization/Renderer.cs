@@ -21,36 +21,36 @@ namespace Consolio.Tetromino
         {
             this.Tetromino = Tetromino;
             this.Field     = Field;
-            
+
             Keymap = Config.Keymap;
             Theme  = Config.Theme;
-            
+
             BlockView = Theme.Block;
             EmptyView = Theme.Empty;
 
             Anchors = new Anchors(Config);
 
             BorderStyle = Theme.BorderStyle;
-            Palette     = Array.ConvertAll(this.Theme.Colors, static Color => $"\x1b[38;2;{Color.R};{Color.G};{Color.B}m");
+            Palette     = Array.ConvertAll(Theme.Colors, static Color => $"\x1b[38;2;{Color.R};{Color.G};{Color.B}m");
         }
 
 
         public void Initialize()
         {
-            Tetromino.Paused.Changed += ScreenSizeObserver.Check;
-            Tetromino.Score.Changed  += ScreenSizeObserver.Check;
-            Tetromino.Lines.Changed  += ScreenSizeObserver.Check;
-            Tetromino.Level.Changed  += ScreenSizeObserver.Check;
+            Tetromino.PausedChanged += ScreenSizeObserver.Check;
+            Tetromino.Score.Changed += ScreenSizeObserver.Check;
+            Tetromino.Lines.Changed += ScreenSizeObserver.Check;
+            Tetromino.Level.Changed += ScreenSizeObserver.Check;
 
             Tetromino.CurrentBlock.Changed += ScreenSizeObserver.Check;
             Tetromino.Shadow.Changed       += ScreenSizeObserver.Check;
             Tetromino.OnBlockPlaced        += ScreenSizeObserver.Check;
             Tetromino.NextBlocksChanged    += ScreenSizeObserver.Check;
 
-            Tetromino.Paused.Changed += UpdatePaused;
-            Tetromino.Score.Changed  += UpdateScore;
-            Tetromino.Lines.Changed  += UpdateLines;
-            Tetromino.Level.Changed  += UpdateLevel;
+            Tetromino.PausedChanged += UpdatePaused;
+            Tetromino.Score.Changed += UpdateScore;
+            Tetromino.Lines.Changed += UpdateLines;
+            Tetromino.Level.Changed += UpdateLevel;
 
             Tetromino.CurrentBlock.Changed += UpdateBlock;
             Tetromino.Shadow.Changed       += UpdateBlock;
@@ -228,7 +228,7 @@ namespace Consolio.Tetromino
             Console.Out.Write(Builder);
         }
 
-        private void UpdatePaused(bool Old, bool New)
+        private void UpdatePaused(bool New)
         {
             if (New)
             {
@@ -337,7 +337,7 @@ namespace Consolio.Tetromino
                 Builder.SetCursorX(EndX).Append(Palette[1]);
             }
 
-            DrawRow(StartLine,     Y);
+            DrawRow(StartLine, Y);
             DrawRow(StartLine - 1, Y + 1);
             DrawRow(StartLine - 2, Y + 2);
 
@@ -377,9 +377,9 @@ namespace Consolio.Tetromino
             UIHelper.DrawBorder(Anchors.KeymapPosition, Anchors.KeymapSize, BorderStyle);
             DrawKeymap();
 
-            if (Tetromino.Paused.Value)
+            if (Tetromino.Paused)
             {
-                UpdatePaused(true, true);
+                UpdatePaused(true);
             }
             else
             {

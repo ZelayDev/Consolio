@@ -2,7 +2,7 @@ using static System.ConsoleKey;
 
 namespace Consolio.Snake
 {
-    internal sealed class Keymap
+    public sealed class Keymap
     {
         public static readonly Keymap Default = new()
         {
@@ -68,12 +68,12 @@ namespace Consolio.Snake
         } = [Backspace, Q];
 
 
-        public SnakeAction GetAction(ConsoleKey Key)
+        internal SnakeAction GetAction(ConsoleKey Key)
         {
             return Map.GetValueOrDefault(Key);
         }
         
-        public SnakePauseAction GetPauseAction(ConsoleKey Key)
+        internal SnakePauseAction GetPauseAction(ConsoleKey Key)
         {
             return PauseMap.GetValueOrDefault(Key);
         }

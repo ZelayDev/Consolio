@@ -1,16 +1,13 @@
 namespace Consolio.Tetromino
 {
-    public sealed class Tetromino : Game
+    public sealed class Tetromino : DynamicGame
     {
         #region Data
-        private readonly Config          Config;
-        private readonly Field           Field;
-        private readonly Renderer        Renderer;
-        private readonly ExecutableQueue ExecutableQueue;
+        private readonly Config   Config;
+        private readonly Field    Field;
+        private readonly Renderer Renderer;
 
         private readonly IBlockRandomizer BlockRandomizer;
-
-        internal readonly Observable<bool> Paused = new();
 
         internal readonly Observable<int> Score = new();
         internal readonly Observable<int> Lines = new();
@@ -27,31 +24,24 @@ namespace Consolio.Tetromino
 
         private readonly Vector2Int StartBlockPosition;
 
-        private CancellationTokenSource? GameLoopCancellationToken;
-
         private int Delay;
-
-        private volatile bool GameOver;
         #endregion
 
         #region Properties
-        protected override string Name => "Tetromino";
-
         public override IScreen Screen => Renderer;
 
         public ReadOnlySpan<int> BlockStatistic => PlacedBlocks;
         #endregion
 
         #region Constructors
-        public Tetromino()
+        public Tetromino(Config Config) : base(Config.InputBuffer)
         {
-            Config   = LoadConfig(Config.Default);
+            this.Config = Config;
+
             Field    = new Field(Config.FieldSize);
             Renderer = new Renderer(this, Field, Config);
 
-            BlockRandomizer = GetRandomizer(Config.RandomizerKind, Config.Theme.Colors.Length);
-
-            ExecutableQueue    = new ExecutableQueue(Config.InputBuffer);
+            BlockRandomizer    = GetRandomizer(Config.RandomizerKind, Config.Theme.Colors.Length);
             StartBlockPosition = GetStartBlockPosition(Config.FieldSize);
 
             NextBlocks = new Queue<Block>(Config.BlockQueue);
@@ -63,9 +53,10 @@ namespace Consolio.Tetromino
         #endregion
 
         #region OverrideMethods
-        public override async Task Run()
+        protected override void Initialize()
         {
             Renderer.Initialize();
+
             CurrentBlock.Value = new PlacedBlock(StartBlockPosition, BlockRandomizer.Next());
             FillBlockQueue();
 
@@ -74,121 +65,9 @@ namespace Consolio.Tetromino
             Score.Value = 0;
             Lines.Value = 0;
             Level.Value = 0;
-
-            GameLoopCancellationToken = new CancellationTokenSource();
-            var Token = GameLoopCancellationToken.Token;
-
-            Task.Run(() => InputLoop(Token));
-            var GameTask  = GameLoop(Token);
-            var QueueTask = ExecutableQueue.Run(Token);
-
-            try
-            {
-                await QueueTask;
-            }
-            catch (OperationCanceledException) { }
-
-            try
-            {
-                await GameTask;
-            }
-            catch (OperationCanceledException) { }
-
-            GameLoopCancellationToken?.Dispose();
-        }
-        #endregion
-
-        #region Loops
-        private async Task GameLoop(CancellationToken Token)
-        {
-            try
-            {
-                while (!Token.IsCancellationRequested)
-                {
-                    await Task.Delay(Delay, Token);
-                    if (!Paused.Value)
-                    {
-                        ExecutableQueue.AddPriority(Lower);
-                    }
-                }
-            }
-            catch (OperationCanceledException) { }
         }
 
-        private void InputLoop(CancellationToken Token)
-        {
-            try
-            {
-                while (!Token.IsCancellationRequested)
-                {
-                    HandleKey(Console.ReadKey(true).Key);
-
-                    if (GameOver)
-                    {
-                        Exit();
-                        break;
-                    }
-                }
-            }
-            catch
-            {
-                GameLoopCancellationToken?.Cancel();
-            }
-        }
-
-
-        private void HandleKey(ConsoleKey Key)
-        {
-            if (GameOver)
-            {
-                return;
-            }
-            
-            if (Paused.Value)
-            {
-                switch (Config.Keymap.GetPauseAction(Key))
-                {
-                    case TetrominoPauseAction.Resume:
-                        ExecutableQueue.Add(Resume);
-                        break;
-
-                    case TetrominoPauseAction.Exit:
-                        GameOver = true;
-                        break;
-                }
-            }
-            else
-            {
-                switch (Config.Keymap.GetAction(Key))
-                {
-                    case TetrominoAction.MoveLeft:
-                        ExecutableQueue.Add(MoveLeft);
-                        break;
-
-                    case TetrominoAction.MoveRight:
-                        ExecutableQueue.Add(MoveRight);
-                        break;
-
-                    case TetrominoAction.RotateLeft:
-                        ExecutableQueue.Add(RotateLeft);
-                        break;
-
-                    case TetrominoAction.RotateRight:
-                        ExecutableQueue.Add(RotateRight);
-                        break;
-
-                    case TetrominoAction.HardDrop:
-                        ExecutableQueue.Add(HardDrop);
-                        break;
-
-                    case TetrominoAction.Pause:
-                        ExecutableQueue.Add(Pause);
-                        break;
-                }
-            }
-        }
-
-        private void Lower()
+        protected override void Tick()
         {
             var Block       = CurrentBlock.Value;
             var NewPosition = Block.Position;
@@ -202,6 +81,65 @@ namespace Consolio.Tetromino
             {
                 CurrentBlock.Value = new PlacedBlock(NewPosition, Block.Block);
             }
+        }
+
+        protected override void HandleKey(ConsoleKey Key)
+        {
+            switch (Config.Keymap.GetAction(Key))
+            {
+                case TetrominoAction.MoveLeft:
+                    Execute(MoveLeft);
+                    break;
+
+                case TetrominoAction.MoveRight:
+                    Execute(MoveRight);
+                    break;
+
+                case TetrominoAction.RotateLeft:
+                    Execute(RotateLeft);
+                    break;
+
+                case TetrominoAction.RotateRight:
+                    Execute(RotateRight);
+                    break;
+
+                case TetrominoAction.HardDrop:
+                    Execute(HardDrop);
+                    break;
+
+                case TetrominoAction.Pause:
+                    Execute(Pause);
+                    break;
+            }
+        }
+
+        protected override void HandleKeyPaused(ConsoleKey Key)
+        {
+            switch (Config.Keymap.GetPauseAction(Key))
+            {
+                case TetrominoPauseAction.Resume:
+                    Execute(Resume);
+                    break;
+
+                case TetrominoPauseAction.Exit:
+                    Exit();
+                    break;
+            }
+        }
+
+        protected override void OnGameOver()
+        {
+            Renderer.ShowGameOver();
+        }
+
+        protected override int GetTickDelay()
+        {
+            return Delay;
+        }
+
+        protected override int GetResumeDelay()
+        {
+            return Config.Delay.ResumeDelay;
         }
         #endregion
 
@@ -248,43 +186,6 @@ namespace Consolio.Tetromino
             var Final = new PlacedBlock(Shadow.Value.Position, Block.Block);
             CurrentBlock.Value = Final;
             PlaceBlock(Final);
-        }
-        #endregion
-
-        #region Pause
-        private void Pause()
-        {
-            if (Paused.Value)
-            {
-                return;
-            }
-
-            Paused.Value = true;
-        }
-
-        private void Resume()
-        {
-            if (!Paused.Value)
-            {
-                return;
-            }
-
-            var Delay = Config.Delay.ResumeDelay;
-
-            if (Delay <= 0)
-            {
-                Paused.Value = false;
-            }
-            else
-            {
-                Task.Run
-                (async () =>
-                    {
-                        await Task.Delay(Delay);
-                        Paused.Value = false;
-                    }
-                );
-            }
         }
         #endregion
 
@@ -404,8 +305,7 @@ namespace Consolio.Tetromino
         {
             if (!Field.Add(Block.Position, Block.Block))
             {
-                Renderer.ShowGameOver();
-                GameOver = true;
+                GameOver();
                 return;
             }
 
@@ -416,12 +316,6 @@ namespace Consolio.Tetromino
             var Count      = PlacedBlocks[BlockIndex] + 1;
             PlacedBlocks[BlockIndex] = Count;
             OnBlockPlaced?.Invoke(BlockIndex, Count);
-        }
-
-
-        private void Exit()
-        {
-            GameLoopCancellationToken!.Cancel();
         }
 
 

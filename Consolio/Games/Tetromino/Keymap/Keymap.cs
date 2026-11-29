@@ -2,7 +2,7 @@ using static System.ConsoleKey;
 
 namespace Consolio.Tetromino
 {
-    internal sealed class Keymap
+    public sealed class Keymap
     {
         public static readonly Keymap Default = new()
         {
@@ -69,12 +69,12 @@ namespace Consolio.Tetromino
         } = [];
 
 
-        public TetrominoAction GetAction(ConsoleKey ConsoleKey)
+        internal TetrominoAction GetAction(ConsoleKey ConsoleKey)
         {
             return Map.GetValueOrDefault(ConsoleKey);
         }
 
-        public TetrominoPauseAction GetPauseAction(ConsoleKey ConsoleKey)
+        internal TetrominoPauseAction GetPauseAction(ConsoleKey ConsoleKey)
         {
             return PauseMap.GetValueOrDefault(ConsoleKey);
         }

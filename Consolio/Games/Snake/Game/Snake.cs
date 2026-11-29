@@ -1,6 +1,6 @@
 namespace Consolio.Snake
 {
-    public sealed class Snake : Game
+    public sealed class Snake : DynamicGame
     {
         #region Constants
         private const int StartLength = 3;
@@ -10,13 +10,10 @@ namespace Consolio.Snake
         private readonly Field           Field;
         private readonly Renderer        Renderer;
         private readonly Config          Config;
-        private readonly ExecutableQueue ExecutableQueue;
         private readonly Random          Random;
 
         internal readonly Observable<bool> Paused = new();
         internal readonly Observable<int>  Length = new(StartLength);
-
-        private CancellationTokenSource? GameLoopCancellationToken;
 
         private Vector2Int HeadPosition;
         private Vector2Int TailPosition;
@@ -26,159 +23,40 @@ namespace Consolio.Snake
         private Direction Direction;
 
         private int Delay;
-
-        private volatile bool GameOver;
         #endregion
 
         #region Properties
-        protected override string Name => "Snake";
-
         public override IScreen Screen => Renderer;
         #endregion
 
         #region Constructors
-        public Snake()
+        public Snake(Config Config) : base(Config.InputBuffer)
         {
-            Config          = LoadConfig(Config.Default);
+            this.Config = Config;
+
             Field           = new Field(Config.FieldSize);
             Renderer        = new Renderer(this, Field, Config);
-            ExecutableQueue = new ExecutableQueue(Config.InputBuffer);
             Random          = new Random();
 
             LastDirection = Direction.Right;
             Direction     = Direction.Right;
+
+            Delay = Config.Delay.StartDelay;
+            
+            Length.Changed += OnLengthChanged;
         }
         #endregion
 
         #region OverrideMethods
-        public override async Task Run()
+        protected override void Initialize()
         {
             PlaceSnake(StartLength);
             Renderer.Initialize();
             PlaceFood();
-
-            Delay = Config.Delay.StartDelay;
-
-            GameLoopCancellationToken = new CancellationTokenSource();
-            var Token = GameLoopCancellationToken.Token;
-
-            Task.Run(() => InputLoop(Token));
-            var GameTask  = GameLoop(Token);
-            var QueueTask = ExecutableQueue.Run(Token);
-
-            try
-            {
-                await QueueTask;
-            }
-            catch (OperationCanceledException) { }
-
-            try
-            {
-                await GameTask;
-            }
-            catch (OperationCanceledException) { }
-
-            GameLoopCancellationToken?.Dispose();
         }
-        #endregion
-
-        #region Loops
-        private async Task GameLoop(CancellationToken Token)
+        
+        protected override void Tick()
         {
-            try
-            {
-                while (!Token.IsCancellationRequested && !GameOver)
-                {
-                    await Task.Delay(Delay, Token);
-                    if (!Paused.Value)
-                    {
-                        ExecutableQueue.AddPriority(Move);
-                    }
-                }
-            }
-            catch (OperationCanceledException) { }
-        }
-
-        private void InputLoop(CancellationToken Token)
-        {
-            try
-            {
-                while (!Token.IsCancellationRequested)
-                {
-                    HandleKey(Console.ReadKey(true).Key);
-
-                    if (GameOver)
-                    {
-                        Exit();
-                        break;
-                    }
-                }
-            }
-            catch
-            {
-                GameLoopCancellationToken?.Cancel();
-            }
-        }
-
-
-        private void HandleKey(ConsoleKey Key)
-        {
-            if (GameOver)
-            {
-                return;
-            }
-            
-            var Keymap = Config.Keymap;
-
-            if (Paused.Value)
-            {
-                switch (Keymap.GetPauseAction(Key))
-                {
-                    case SnakePauseAction.Resume:
-                        ExecutableQueue.Add(Resume);
-                        break;
-
-                    case SnakePauseAction.Exit:
-                        GameOver = true;
-                        break;
-                }
-            }
-
-            switch (Keymap.GetAction(Key))
-            {
-                case SnakeAction.Left:
-                    ExecutableQueue.Add(Left);
-                    break;
-
-                case SnakeAction.Up:
-                    ExecutableQueue.Add(Up);
-                    break;
-
-                case SnakeAction.Right:
-                    ExecutableQueue.Add(Right);
-                    break;
-
-                case SnakeAction.Down:
-                    ExecutableQueue.Add(Down);
-                    break;
-
-                case SnakeAction.Accelerate:
-                    ExecutableQueue.Add(Accelerate);
-                    break;
-
-                case SnakeAction.Pause:
-                    ExecutableQueue.Add(Pause);
-                    break;
-            }
-        }
-
-        private void Move()
-        {
-            if (GameOver)
-            {
-                return;
-            }
-
             var DirectionVector = new Vector2Int(Direction);
 
             var LastHeadPosition = HeadPosition;
@@ -188,8 +66,7 @@ namespace Consolio.Snake
 
             if (!Field.IsWithin(NewHeadPosition))
             {
-                GameOver = true;
-                Exit();
+                GameOver();
                 return;
             }
 
@@ -198,8 +75,7 @@ namespace Consolio.Snake
 
             if (!TargetCell.IsEmpty && !(IsTailCell && !WillEat))
             {
-                GameOver = true;
-                Exit();
+                GameOver();
                 return;
             }
 
@@ -225,6 +101,60 @@ namespace Consolio.Snake
                 Length.Value++;
                 PlaceFood();
             }
+        }
+        
+        protected override void HandleKey(ConsoleKey Key)
+        {
+            switch (Config.Keymap.GetAction(Key))
+            {
+                case SnakeAction.Left:
+                    Execute(Left);
+                    break;
+
+                case SnakeAction.Up:
+                    Execute(Up);
+                    break;
+
+                case SnakeAction.Right:
+                    Execute(Right);
+                    break;
+
+                case SnakeAction.Down:
+                    Execute(Down);
+                    break;
+
+                case SnakeAction.Accelerate:
+                    Execute(Accelerate);
+                    break;
+
+                case SnakeAction.Pause:
+                    Execute(Pause);
+                    break;
+            }
+        }
+
+        protected override void HandleKeyPaused(ConsoleKey Key)
+        {
+            switch (Config.Keymap.GetPauseAction(Key))
+            {
+                case SnakePauseAction.Resume:
+                    Execute(Resume);
+                    break;
+
+                case SnakePauseAction.Exit:
+                    Exit();
+                    break;
+            }
+        }
+
+        protected override int GetTickDelay()
+        {
+            return Delay;
+        }
+
+        protected override int GetResumeDelay()
+        {
+            return Config.Delay.ResumeDelay;
         }
         #endregion
 
@@ -255,48 +185,6 @@ namespace Consolio.Snake
         }
         #endregion
 
-        #region Pause
-        private void Pause()
-        {
-            if (Paused.Value)
-            {
-                return;
-            }
-
-            Paused.Value = true;
-        }
-
-        private void Resume()
-        {
-            if (!Paused.Value)
-            {
-                return;
-            }
-
-            var Delay = Config.Delay.ResumeDelay;
-
-            if (Delay <= 0)
-            {
-                Paused.Value = false;
-            }
-            else
-            {
-                Task.Run
-                (async () =>
-                    {
-                        await Task.Delay(Delay);
-                        Paused.Value = false;
-                    }
-                );
-            }
-        }
-
-        private void Exit()
-        {
-            GameLoopCancellationToken!.Cancel();
-        }
-        #endregion
-
         #region HelpMehods
         private void SetDirection(Direction NewDirection)
         {
@@ -306,6 +194,12 @@ namespace Consolio.Snake
             }
         }
 
+        private void OnLengthChanged(int Old, int New)
+        {
+            var Size = Field.Size;
+            Delay = Config.Delay.GetDelay(New, Size.X * Size.Y);
+        }
+        
 
         private void PlaceFood()
         {
@@ -335,7 +229,7 @@ namespace Consolio.Snake
             var MiddleCell = new Cell(Direction.Right, Direction.Right);
 
             Field[X, Y] = new Cell(Direction.None, Direction.Right);
-            
+
             for (var i = 1; i < Length; i++)
             {
                 Field[X + i, Y] = MiddleCell;

@@ -1,4 +1,5 @@
 using System.Text;
+using Consolio.Snake;
 
 namespace Consolio
 {
@@ -9,8 +10,8 @@ namespace Consolio
 
         private static readonly GameFactory[] GameFactories =
         [
-            new("Tetromino", static () => new Tetromino.Tetromino()),
-            new("Snake", static () => new Snake.Snake())
+            new("Tetromino", static () => new Tetromino.Tetromino(ConfigLoader.Load("Tetromino", Tetromino.Config.Default))),
+            new("Snake", static () => new Snake.Snake(ConfigLoader.Load("Snake", Snake.Config.Default)))
         ];
 
         private static readonly string[] HeaderLines =

@@ -1,6 +1,6 @@
 namespace Consolio.Snake
 {
-    internal sealed class Config
+    public sealed class Config
     {
         public static readonly Config Default = new();
 

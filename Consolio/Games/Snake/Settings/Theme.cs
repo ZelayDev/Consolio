@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Consolio.Snake
 {
-    internal sealed class Theme
+    public sealed class Theme
     {
         public static readonly Theme Default = new();
 
@@ -41,7 +41,7 @@ namespace Consolio.Snake
         [JsonIgnore] public int CellLength => Cells[0].Length; //TODO
 
 
-        public ISnakePalette GetPalette()
+        internal ISnakePalette GetPalette()
         {
             var Palette = Cells;
 
