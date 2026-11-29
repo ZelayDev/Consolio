@@ -1,6 +1,6 @@
 namespace Consolio.Tetromino
 {
-    public enum TetrominoAction
+    internal enum TetrominoAction
     {
         None,
         MoveLeft,

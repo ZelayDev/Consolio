@@ -7,4 +7,8 @@
         <Nullable>enable</Nullable>
     </PropertyGroup>
 
+    <ItemGroup>
+      <Folder Include="Games\Snake\Visualization\Visual\" />
+    </ItemGroup>
+
 </Project>

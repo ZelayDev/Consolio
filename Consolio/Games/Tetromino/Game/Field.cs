@@ -1,9 +1,8 @@
 using System.Runtime.CompilerServices;
-using Consolio;
 
 namespace Consolio.Tetromino
 {
-    public sealed class Field
+    internal sealed class Field
     {
         public static readonly Vector2Int MinSize = new(10, 20);
         public static readonly Vector2Int DefaultSize = new(10, 20);

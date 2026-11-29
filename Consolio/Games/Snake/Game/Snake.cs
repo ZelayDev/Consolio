@@ -2,6 +2,10 @@ namespace Consolio.Snake
 {
     public sealed class Snake : Game
     {
+        #region Constants
+        private const int StartLength = 3;
+        #endregion
+
         #region Data
         private readonly Field           Field;
         private readonly Renderer        Renderer;
@@ -9,17 +13,18 @@ namespace Consolio.Snake
         private readonly ExecutableQueue ExecutableQueue;
         private readonly Random          Random;
 
-        public readonly Observable<bool> Paused = new();
-        public readonly Observable<int>  Length = new(3);
+        internal readonly Observable<bool> Paused = new();
+        internal readonly Observable<int>  Length = new(StartLength);
 
         private CancellationTokenSource? GameLoopCancellationToken;
 
         private Vector2Int HeadPosition;
         private Vector2Int TailPosition;
         private Vector2Int FoodPosition;
-        
-        private Vector2Int Direction;
-        
+
+        private Direction LastDirection;
+        private Direction Direction;
+
         private int Delay;
 
         private volatile bool GameOver;
@@ -36,17 +41,22 @@ namespace Consolio.Snake
         {
             Config          = LoadConfig(Config.Default);
             Field           = new Field(Config.FieldSize);
-            Renderer        = new Renderer(this, Config);
+            Renderer        = new Renderer(this, Field, Config);
             ExecutableQueue = new ExecutableQueue(Config.InputBuffer);
-            Random          = new();
+            Random          = new Random();
+
+            LastDirection = Direction.Right;
+            Direction     = Direction.Right;
         }
         #endregion
 
         #region OverrideMethods
         public override async Task Run()
         {
+            PlaceSnake(StartLength);
             Renderer.Initialize();
-            
+            PlaceFood();
+
             Delay = Config.Delay.StartDelay;
 
             GameLoopCancellationToken = new CancellationTokenSource();
@@ -77,7 +87,7 @@ namespace Consolio.Snake
         {
             try
             {
-                while (!Token.IsCancellationRequested)
+                while (!Token.IsCancellationRequested && !GameOver)
                 {
                     await Task.Delay(Delay, Token);
                     if (!Paused.Value)
@@ -96,7 +106,7 @@ namespace Consolio.Snake
                 while (!Token.IsCancellationRequested)
                 {
                     HandleKey(Console.ReadKey(true).Key);
-                    
+
                     if (GameOver)
                     {
                         Exit();
@@ -110,10 +120,16 @@ namespace Consolio.Snake
             }
         }
 
+
         private void HandleKey(ConsoleKey Key)
         {
-            var Keymap = Config.Keymap;
+            if (GameOver)
+            {
+                return;
+            }
             
+            var Keymap = Config.Keymap;
+
             if (Paused.Value)
             {
                 switch (Keymap.GetPauseAction(Key))
@@ -121,7 +137,7 @@ namespace Consolio.Snake
                     case SnakePauseAction.Resume:
                         ExecutableQueue.Add(Resume);
                         break;
-                    
+
                     case SnakePauseAction.Exit:
                         GameOver = true;
                         break;
@@ -133,23 +149,23 @@ namespace Consolio.Snake
                 case SnakeAction.Left:
                     ExecutableQueue.Add(Left);
                     break;
-                
+
                 case SnakeAction.Up:
-                    ExecutableQueue.Add(Up);                
+                    ExecutableQueue.Add(Up);
                     break;
-                
+
                 case SnakeAction.Right:
-                    ExecutableQueue.Add(Right);                
+                    ExecutableQueue.Add(Right);
                     break;
-                
+
                 case SnakeAction.Down:
-                    ExecutableQueue.Add(Down);                
+                    ExecutableQueue.Add(Down);
                     break;
-                
+
                 case SnakeAction.Accelerate:
                     ExecutableQueue.Add(Accelerate);
                     break;
-                
+
                 case SnakeAction.Pause:
                     ExecutableQueue.Add(Pause);
                     break;
@@ -158,28 +174,56 @@ namespace Consolio.Snake
 
         private void Move()
         {
-            return;
-            var Field = this.Field;
-            
-            var NewHeadPosition = HeadPosition + Direction;
-
-            if (Field.IsWithin(NewHeadPosition) && Field.IsEmpty(NewHeadPosition))
+            if (GameOver)
             {
-                HeadPosition = NewHeadPosition;
-                
-                if (NewHeadPosition == FoodPosition)
-                {
-                    Length.Value++;
-                    PlaceFood();
-                }
-                else
-                {
-                    TailPosition = Field.RemoveTail(TailPosition);
-                }
+                return;
             }
-            else
+
+            var DirectionVector = new Vector2Int(Direction);
+
+            var LastHeadPosition = HeadPosition;
+            var NewHeadPosition  = LastHeadPosition + DirectionVector;
+
+            var WillEat = NewHeadPosition == FoodPosition;
+
+            if (!Field.IsWithin(NewHeadPosition))
             {
                 GameOver = true;
+                Exit();
+                return;
+            }
+
+            var TargetCell = Field[NewHeadPosition];
+            var IsTailCell = TargetCell.From == Direction.None && TargetCell.To != Direction.None;
+
+            if (!TargetCell.IsEmpty && !(IsTailCell && !WillEat))
+            {
+                GameOver = true;
+                Exit();
+                return;
+            }
+
+            if (!WillEat)
+            {
+                var LastTailPosition = TailPosition;
+
+                TailPosition = Field.RemoveTail(LastTailPosition);
+                Renderer.Update(LastTailPosition);
+            }
+
+            Field[LastHeadPosition] = new Cell(Field[LastHeadPosition].From, Direction);
+            Field[NewHeadPosition]  = new Cell(Direction, Direction.None);
+
+            HeadPosition  = NewHeadPosition;
+            LastDirection = Direction;
+
+            Renderer.Update(LastHeadPosition);
+            Renderer.Update(NewHeadPosition);
+
+            if (WillEat)
+            {
+                Length.Value++;
+                PlaceFood();
             }
         }
         #endregion
@@ -187,31 +231,30 @@ namespace Consolio.Snake
         #region Management
         private void Up()
         {
-            Direction = Vector2Int.Up;
+            SetDirection(Direction.Up);
         }
-        
+
         private void Right()
         {
-            Direction = Vector2Int.Right;
+            SetDirection(Direction.Right);
         }
-        
+
         private void Down()
         {
-            Direction = Vector2Int.Down;
+            SetDirection(Direction.Down);
         }
-        
+
         private void Left()
         {
-            Direction = Vector2Int.Left;
+            SetDirection(Direction.Left);
         }
 
 
         private void Accelerate()
         {
-            
         }
         #endregion
-        
+
         #region Pause
         private void Pause()
         {
@@ -220,8 +263,7 @@ namespace Consolio.Snake
                 return;
             }
 
-            ScreenSizeObserver.Auto = true;
-            Paused.Value            = true;
+            Paused.Value = true;
         }
 
         private void Resume()
@@ -243,26 +285,34 @@ namespace Consolio.Snake
                 (async () =>
                     {
                         await Task.Delay(Delay);
-                        ScreenSizeObserver.Auto = false;
-                        Paused.Value            = false;
+                        Paused.Value = false;
                     }
                 );
             }
         }
-        
+
         private void Exit()
         {
             GameLoopCancellationToken!.Cancel();
         }
         #endregion
-        
+
         #region HelpMehods
+        private void SetDirection(Direction NewDirection)
+        {
+            if (NewDirection != LastDirection && NewDirection != Opposite(LastDirection))
+            {
+                Direction = NewDirection;
+            }
+        }
+
+
         private void PlaceFood()
         {
             var Field     = this.Field;
             var Random    = this.Random;
             var FieldSize = Field.Size;
-                
+
             Vector2Int Position;
 
             do
@@ -270,7 +320,43 @@ namespace Consolio.Snake
                 Position = Random.NextVector2Int(FieldSize);
             } while (!Field.IsEmpty(Position));
 
+            Renderer.DrawFood(Position);
             FoodPosition = Position;
+        }
+
+        private void PlaceSnake(int Length)
+        {
+            var Field = this.Field;
+            var Size  = Field.Size;
+
+            var Y = Size.Y / 2;
+            var X = (Size.X - Length) / 2;
+
+            var MiddleCell = new Cell(Direction.Right, Direction.Right);
+
+            Field[X, Y] = new Cell(Direction.None, Direction.Right);
+            
+            for (var i = 1; i < Length; i++)
+            {
+                Field[X + i, Y] = MiddleCell;
+            }
+
+            Field[X + Length, Y] = new Cell(Direction.Right, Direction.None);
+
+            HeadPosition = new Vector2Int(X + Length, Y);
+            TailPosition = new Vector2Int(X, Y);
+        }
+
+        private static Direction Opposite(Direction Direction)
+        {
+            return Direction switch
+            {
+                Direction.Left  => Direction.Right,
+                Direction.Right => Direction.Left,
+                Direction.Up    => Direction.Down,
+                Direction.Down  => Direction.Up,
+                _               => Direction.None
+            };
         }
         #endregion
     }

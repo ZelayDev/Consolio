@@ -1,6 +1,6 @@
 namespace Consolio.Tetromino
 {
-    public interface IBlockRandomizer
+    internal interface IBlockRandomizer
     {
         public Block Next();
     }

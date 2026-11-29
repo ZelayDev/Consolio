@@ -1,6 +1,6 @@
 namespace Consolio.Tetromino
 {
-    public sealed class Config
+    internal sealed class Config
     {
         public const int ColorReserved = 2;
 

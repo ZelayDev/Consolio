@@ -1,6 +1,6 @@
 namespace Consolio.Tetromino
 {
-    public sealed class BlockRandomizer : IBlockRandomizer
+    internal sealed class BlockRandomizer : IBlockRandomizer
     {
         private readonly Random Random;
         private readonly int    ColorCount;

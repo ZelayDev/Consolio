@@ -1,6 +1,6 @@
 namespace Consolio.Tetromino
 {
-    public sealed class Theme
+    internal sealed class Theme
     {
         public static readonly Theme Default = new();
         

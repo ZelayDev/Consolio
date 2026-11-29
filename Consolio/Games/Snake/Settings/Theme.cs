@@ -1,23 +1,26 @@
+using System.Text.Json.Serialization;
+
 namespace Consolio.Snake
 {
-    public sealed class Theme
+    internal sealed class Theme
     {
         public static readonly Theme Default = new();
 
-        
-        public RGBColor IndicatorColor { get; init; } = new(200, 200, 200);
+        public RGBColor BackgroundColor { get; init; } = new(40, 40, 40);
+        public RGBColor SnakeColor      { get; init; } = new(43, 147, 29);
+        public RGBColor FoodColor       { get; init; } = new(231, 223, 42);
+
+        public RGBColor ScoreColor     { get; init; } = new(250, 80, 3);
+        public RGBColor IndicatorColor { get; init; } = new(255, 123, 0);
         public RGBColor LeaderDots     { get; init; } = new(150, 150, 150);
         public RGBColor PauseColor     { get; init; } = new(211, 235, 33);
 
-        public RGBColor ScoreColor { get; init; } = new(250, 80, 3);
-
         public RGBColor KeymapIcons { get; init; } = new(191, 230, 53);
         public RGBColor KeymapBinds { get; init; } = new(24, 154, 201);
-        
-        
+
         public ColorText Header { get; init; } = new()
         {
-            Text  = "===TETROMINO===",
+            Text  = "===SNAKE===",
             Color = new RGBColor(211, 235, 33)
         };
 
@@ -26,9 +29,29 @@ namespace Consolio.Snake
             Style = BorderLine.DoubleLine,
             Color = new RGBColor(22, 148, 139)
         };
-        
-        public RGBColor SnakeColor { get; init; }
 
-        public ColorText Cell { get; init; } = new("..", new(20, 20, 20));
+        public string Food { get; init; } = "0 ";
+
+        public string[] Cells { get; init; } =
+        [
+            ". ", "a ", "@ "
+        ];
+
+
+        [JsonIgnore] public int CellLength => Cells[0].Length; //TODO
+
+
+        public ISnakePalette GetPalette()
+        {
+            var Palette = Cells;
+
+            return Palette.Length switch
+            {
+                3  => new SingleSnakePalette(Palette),
+                15 => new UndirectedSnakePalette(Palette),
+                25 => new DirectedSnakePalette(Palette),
+                _ => throw new InvalidOperationException($"Unknow palette type: {Palette.Length}")
+            };
+        }
     }
 }

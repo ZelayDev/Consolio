@@ -1,8 +1,6 @@
-using Consolio;
-
 namespace Consolio.Tetromino
 {
-    public readonly struct PlacedBlock
+    internal readonly struct PlacedBlock
     {
         public readonly Vector2Int Position;
         public readonly Block      Block;

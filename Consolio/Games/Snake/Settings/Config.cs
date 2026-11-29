@@ -1,6 +1,6 @@
 namespace Consolio.Snake
 {
-    public sealed class Config
+    internal sealed class Config
     {
         public static readonly Config Default = new();
 
@@ -13,7 +13,7 @@ namespace Consolio.Snake
 
         public Delay Delay { get; init; } = new()
         {
-            StartDelay = 280,
+            StartDelay = 200,
             MinDelay = 80,
             ResumeDelay = 200
         };

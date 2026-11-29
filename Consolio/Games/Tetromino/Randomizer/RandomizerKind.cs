@@ -1,6 +1,6 @@
 namespace Consolio.Tetromino
 {
-    public enum RandomizerKind
+    internal enum RandomizerKind
     {
         Base,
         Bag

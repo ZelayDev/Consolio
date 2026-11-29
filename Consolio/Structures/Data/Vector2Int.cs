@@ -57,6 +57,28 @@ namespace Consolio
             this.Y = Y;
         }
 
+        public Vector2Int(Direction Direction)
+        {
+            switch (Direction)
+            {
+                case Direction.Up:
+                    Y = 1;
+                    break;
+                
+                case Direction.Down:
+                    Y = -1;
+                    break;
+                
+                case Direction.Left:
+                    X = -1;
+                    break;
+                
+                case Direction.Right:
+                    X = 1;
+                    break;
+            }
+        }
+
         private Vector2Int(SerializationInfo Info, StreamingContext Context)
         {
             X = Info.GetInt32("X");
@@ -69,6 +91,30 @@ namespace Consolio
         public static Vector2Int operator +(Vector2Int A, Vector2Int B)
         {
             return new Vector2Int(A.X + B.X, A.Y + B.Y);
+        }
+
+        public static Vector2Int operator +(Vector2Int A, Direction B)
+        {
+            return B switch
+            {
+                Direction.Up    => A + Up,
+                Direction.Down  => A + Down,
+                Direction.Left  => A + Left,
+                Direction.Right => A + Right,
+                _               => A
+            };
+        }
+
+        public static Vector2Int operator -(Vector2Int A, Direction B)
+        {
+            return B switch
+            {
+                Direction.Up    => A - Up,
+                Direction.Down  => A - Down,
+                Direction.Left  => A - Left,
+                Direction.Right => A - Right,
+                _               => A
+            };
         }
 
         public static Vector2Int operator -(Vector2Int A, Vector2Int B)

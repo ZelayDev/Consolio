@@ -15,6 +15,11 @@ namespace Consolio
             this.B = B;
         }
 
+        public readonly string GetEscapeSequence()
+        {
+            return $"\x1b[38;2;{R};{G};{B}m";
+        }
+        
         public sealed class JsonConverter : JsonConverter<RGBColor>
         {
             public override void Write(Utf8JsonWriter Writer, RGBColor Value, JsonSerializerOptions Options)

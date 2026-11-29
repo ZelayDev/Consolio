@@ -2,7 +2,7 @@ using System.Text;
 
 namespace Consolio.Tetromino
 {
-    public sealed class Renderer : IScreen
+    internal sealed class Renderer : IScreen
     {
         private readonly Keymap    Keymap;
         private readonly Theme     Theme;

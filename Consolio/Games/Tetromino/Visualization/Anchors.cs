@@ -1,8 +1,6 @@
-using Consolio;
-
 namespace Consolio.Tetromino
 {
-    public sealed class Anchors
+    internal sealed class Anchors
     {
         private readonly int HeaderLength;
         private readonly int BlockLength;

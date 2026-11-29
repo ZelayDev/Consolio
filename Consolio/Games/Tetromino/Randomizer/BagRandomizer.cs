@@ -1,6 +1,6 @@
 namespace Consolio.Tetromino
 {
-    public sealed class BagRandomizer : IBlockRandomizer
+    internal sealed class BagRandomizer : IBlockRandomizer
     {
         private readonly Random       Random;
         private readonly Queue<Block> Blocks;

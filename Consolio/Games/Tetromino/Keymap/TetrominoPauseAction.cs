@@ -1,6 +1,6 @@
 namespace Consolio.Tetromino
 {
-    public enum TetrominoPauseAction
+    internal enum TetrominoPauseAction
     {
         None,
         Resume,

@@ -2,7 +2,7 @@ using static System.ConsoleKey;
 
 namespace Consolio.Tetromino
 {
-    public sealed class Keymap
+    internal sealed class Keymap
     {
         public static readonly Keymap Default = new()
         {

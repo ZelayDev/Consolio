@@ -10,20 +10,20 @@ namespace Consolio.Tetromino
 
         private readonly IBlockRandomizer BlockRandomizer;
 
-        public readonly Observable<bool> Paused = new();
+        internal readonly Observable<bool> Paused = new();
 
-        public readonly Observable<int> Score = new();
-        public readonly Observable<int> Lines = new();
-        public readonly Observable<int> Level = new();
+        internal readonly Observable<int> Score = new();
+        internal readonly Observable<int> Lines = new();
+        internal readonly Observable<int> Level = new();
 
-        public readonly Observable<PlacedBlock> CurrentBlock = new();
-        public readonly Observable<PlacedBlock> Shadow       = new();
-        public readonly Queue<Block>            NextBlocks;
+        internal readonly Observable<PlacedBlock> CurrentBlock = new();
+        internal readonly Observable<PlacedBlock> Shadow       = new();
+        internal readonly Queue<Block>            NextBlocks;
 
         private readonly int[] PlacedBlocks = new int[7];
 
-        public event Action<int, int>?     OnBlockPlaced;
-        public event Action<Queue<Block>>? NextBlocksChanged;
+        internal event Action<int, int>?     OnBlockPlaced;
+        internal event Action<Queue<Block>>? NextBlocksChanged;
 
         private readonly Vector2Int StartBlockPosition;
 
@@ -122,7 +122,7 @@ namespace Consolio.Tetromino
                 while (!Token.IsCancellationRequested)
                 {
                     HandleKey(Console.ReadKey(true).Key);
-                        
+
                     if (GameOver)
                     {
                         Exit();
@@ -139,6 +139,11 @@ namespace Consolio.Tetromino
 
         private void HandleKey(ConsoleKey Key)
         {
+            if (GameOver)
+            {
+                return;
+            }
+            
             if (Paused.Value)
             {
                 switch (Config.Keymap.GetPauseAction(Key))
@@ -254,8 +259,7 @@ namespace Consolio.Tetromino
                 return;
             }
 
-            ScreenSizeObserver.Auto = true;
-            Paused.Value            = true;
+            Paused.Value = true;
         }
 
         private void Resume()
@@ -277,8 +281,7 @@ namespace Consolio.Tetromino
                 (async () =>
                     {
                         await Task.Delay(Delay);
-                        ScreenSizeObserver.Auto = false;
-                        Paused.Value            = false;
+                        Paused.Value = false;
                     }
                 );
             }
@@ -305,7 +308,7 @@ namespace Consolio.Tetromino
         private void UpdateDelay(int OldLevel, int NewLevel)
         {
             var DelayConfig = Config.Delay;
-            Delay = (int)Single.Lerp(DelayConfig.StartDelay, DelayConfig.MinDelay, NewLevel / 20f);
+            Delay = (int)float.Lerp(DelayConfig.StartDelay, DelayConfig.MinDelay, NewLevel / 20f);
         }
 
         private void UpdateShadow(PlacedBlock Old, PlacedBlock New)

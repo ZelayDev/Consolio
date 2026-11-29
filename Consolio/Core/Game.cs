@@ -27,6 +27,8 @@ namespace Consolio
 
         protected TConfig LoadConfig<TConfig>(TConfig Default) where TConfig : class
         {
+            return Default;//TODO: Remove
+            
             var FilePath = GetConfigFilePath();
             
             if (!File.Exists(FilePath))

@@ -1,6 +1,6 @@
 namespace Consolio.Snake
 {
-    public sealed class Anchors
+    internal sealed class Anchors
     {
         public readonly Vector2Int HeaderSize;
         public readonly Vector2Int StatisticSize;
@@ -18,7 +18,7 @@ namespace Consolio.Snake
         public Anchors(Config Config)
         {
             var Theme      = Config.Theme;
-            var CellLength = Theme.Cell.Length;
+            var CellLength = Theme.CellLength;
 
             var Width = Config.FieldSize.X * CellLength + 2;
             
@@ -38,7 +38,7 @@ namespace Consolio.Snake
             KeymapStart = new Vector2Int(FieldStart.X + FieldSize.X, FieldStart.Y);
             
             FieldContent = FieldStart + Vector2Int.OneOne;
-            StatisticContent = new Vector2Int(StatisticStart.X + StatisticSize.X - 1, StatisticStart.Y + StatisticSize.Y - 1);
+            StatisticContent = new Vector2Int(StatisticStart.X + StatisticSize.X - 1, StatisticStart.Y + StatisticSize.Y - 2);
         }
     }
 }
