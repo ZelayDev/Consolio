@@ -55,10 +55,10 @@ namespace Consolio.Tetromino
         #region OverrideMethods
         protected override void Initialize()
         {
-            Renderer.Initialize();
-
             CurrentBlock.Value = new PlacedBlock(StartBlockPosition, BlockRandomizer.Next());
             FillBlockQueue();
+            
+            Renderer.Initialize();
 
             Delay = Config.Delay.StartDelay;
 
