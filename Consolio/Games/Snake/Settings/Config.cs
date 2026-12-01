@@ -25,6 +25,12 @@ namespace Consolio.Snake
             init => field = Math.Max(1, value);
         } = 5;
         
+        public int PremoveBuffer
+        {
+            get;
+            init => field = Math.Max(1, value);
+        } = 2;
+        
         public Theme  Theme  { get; init; } = Theme.Default;
         public Keymap Keymap { get; init; } = Keymap.Default;
     }

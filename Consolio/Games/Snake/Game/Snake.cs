@@ -7,26 +7,28 @@ namespace Consolio.Snake
         #endregion
 
         #region Data
-        private readonly Field           Field;
-        private readonly Renderer        Renderer;
-        private readonly Config          Config;
-        private readonly Random          Random;
+        private readonly Field    Field;
+        private readonly Renderer Renderer;
+        private readonly Config   Config;
+        private readonly Random   Random;
 
-        internal readonly Observable<bool> Paused = new();
-        internal readonly Observable<int>  Length = new(StartLength);
+        private readonly Queue<Direction> Premoves;
+
+        internal readonly Observable<int> Length = new(StartLength);
 
         private Vector2Int HeadPosition;
         private Vector2Int TailPosition;
         private Vector2Int FoodPosition;
 
         private Direction LastDirection;
-        private Direction Direction;
 
         private int Delay;
         #endregion
 
         #region Properties
         public override IScreen Screen => Renderer;
+        
+        private Direction Direction => Premoves.TryPeek(out var Direction) ? Direction : LastDirection;
         #endregion
 
         #region Constructors
@@ -34,15 +36,15 @@ namespace Consolio.Snake
         {
             this.Config = Config;
 
-            Field           = new Field(Config.FieldSize);
-            Renderer        = new Renderer(this, Field, Config);
-            Random          = new Random();
+            Field    = new Field(Config.FieldSize);
+            Renderer = new Renderer(this, Field, Config);
+            Random   = new Random();
 
+            Premoves      = new Queue<Direction>(Config.PremoveBuffer);
             LastDirection = Direction.Right;
-            Direction     = Direction.Right;
 
             Delay = Config.Delay.StartDelay;
-            
+
             Length.Changed += OnLengthChanged;
         }
         #endregion
@@ -54,9 +56,14 @@ namespace Consolio.Snake
             Renderer.Initialize();
             PlaceFood();
         }
-        
+
         protected override void Tick()
         {
+            if (!Premoves.TryDequeue(out var Direction))
+            {
+                Direction = LastDirection;
+            }
+            
             var DirectionVector = new Vector2Int(Direction);
 
             var LastHeadPosition = HeadPosition;
@@ -102,7 +109,7 @@ namespace Consolio.Snake
                 PlaceFood();
             }
         }
-        
+
         protected override void HandleKey(ConsoleKeyInfo KeyInfo)
         {
             switch (Config.Keymap.GetAction(KeyInfo.Key))
@@ -161,22 +168,22 @@ namespace Consolio.Snake
         #region Management
         private void Up()
         {
-            SetDirection(Direction.Up);
+            Move(Direction.Up);
         }
 
         private void Right()
         {
-            SetDirection(Direction.Right);
+            Move(Direction.Right);
         }
 
         private void Down()
         {
-            SetDirection(Direction.Down);
+            Move(Direction.Down);
         }
 
         private void Left()
         {
-            SetDirection(Direction.Left);
+            Move(Direction.Left);
         }
 
 
@@ -186,11 +193,18 @@ namespace Consolio.Snake
         #endregion
 
         #region HelpMehods
-        private void SetDirection(Direction NewDirection)
+        private void Move(Direction NewDirection)
         {
+            if (Premoves.Count >= Premoves.Capacity)
+            {
+                return;
+            }
+            
+            var LastDirection = Direction;
+            
             if (NewDirection != LastDirection && NewDirection != Opposite(LastDirection))
             {
-                Direction = NewDirection;
+                Premoves.Enqueue(NewDirection);
             }
         }
 
@@ -199,7 +213,7 @@ namespace Consolio.Snake
             var Size = Field.Size;
             Delay = Config.Delay.GetDelay(New, Size.X * Size.Y);
         }
-        
+
 
         private void PlaceFood()
         {
