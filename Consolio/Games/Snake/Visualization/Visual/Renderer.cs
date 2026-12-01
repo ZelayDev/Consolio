@@ -104,8 +104,6 @@ namespace Consolio.Snake
 
         private void DrawField(StringBuilder Builder)
         {
-            Builder.DrawBorder(Anchors.FieldStart, Anchors.FieldSize, Theme.BorderStyle);
-
             var Palette = this.Palette;
     
             var Field   = this.Field;
@@ -118,7 +116,9 @@ namespace Consolio.Snake
 
             var IsSnake = false;
             
-            Builder.Append(BackgroundColor);
+            Builder.DrawBorder(Anchors.FieldStart, Anchors.FieldSize, Theme.BorderStyle)
+                   .SetCursorPosition(Anchors.FieldContent)
+                   .Append(BackgroundColor);
 
             for (var y = Field.Height - 1; y >= 0; y--)
             {
@@ -139,13 +139,15 @@ namespace Consolio.Snake
                 Builder.NextLine(CursorX);
             }
         }
-
-
+        
         private void DrawKeymap(StringBuilder Builder)
         {
-            Builder.DrawBorder(Anchors.KeymapStart, Anchors.KeymapSize, Theme.BorderStyle);
-
-            //TODO
+            var Start = Anchors.KeymapStart + Vector2Int.OneOne;
+            var Size  = Anchors.KeymapSize.X - 1;
+            var View  = new KeymapView(Keymap, Theme.KeymapIcons, Theme.LeaderDots, Theme.KeymapBinds, Theme.UseActionIcons);
+            
+            Builder.DrawBorder(Anchors.KeymapStart, Anchors.KeymapSize, Theme.BorderStyle)
+                   .DrawKeymap(Start, Size, View);
         }
 
 

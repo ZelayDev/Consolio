@@ -1,6 +1,6 @@
 namespace Consolio.Snake
 {
-    internal enum SnakePauseAction
+    public enum SnakePauseAction
     {
         None,
         Resume,

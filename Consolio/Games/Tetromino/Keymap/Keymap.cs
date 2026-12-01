@@ -2,23 +2,20 @@ using static System.ConsoleKey;
 
 namespace Consolio.Tetromino
 {
-    public sealed class Keymap
+    public sealed class Keymap : Keymap<TetrominoAction, TetrominoPauseAction>
     {
         public static readonly Keymap Default = new()
         {
-            MoveLeft    = [LeftArrow, A],
-            MoveRight   = [RightArrow, D],
-            RotateLeft  = [Q],
-            RotateRight = [UpArrow, E],
+            MoveLeft    = [LeftArrow, A, H],
+            MoveRight   = [RightArrow, D, L],
+            RotateLeft  = [Q, J],
+            RotateRight = [UpArrow, E, K],
             HardDrop    = [Spacebar],
             Pause       = [Escape],
             Resume      = [Enter],
-            Exit        = [Backspace]
+            Exit        = [Backspace, Q]
         };
 
-
-        private readonly Dictionary<ConsoleKey, TetrominoAction>      Map      = new();
-        private readonly Dictionary<ConsoleKey, TetrominoPauseAction> PauseMap = new();
 
         public ConsoleKey[] MoveLeft
         {
@@ -69,25 +66,16 @@ namespace Consolio.Tetromino
         } = [];
 
 
-        internal TetrominoAction GetAction(ConsoleKey ConsoleKey)
+        public override IEnumerable<KeyBinds> GetBinds()
         {
-            return Map.GetValueOrDefault(ConsoleKey);
-        }
-
-        internal TetrominoPauseAction GetPauseAction(ConsoleKey ConsoleKey)
-        {
-            return PauseMap.GetValueOrDefault(ConsoleKey);
-        }
-        
-        
-        private ConsoleKey[] BindKeys(ConsoleKey[] Keys, TetrominoAction Action)
-        {
-            return Map.Add(Keys, Action);
-        }
-
-        private ConsoleKey[] BindKeys(ConsoleKey[] Keys, TetrominoPauseAction Action)
-        {
-            return PauseMap.Add(Keys, Action);
+            yield return new KeyBinds(MoveLeft, "◀", "ML");
+            yield return new KeyBinds(MoveRight, "▶", "MR");
+            yield return new KeyBinds(RotateLeft, "↺", "RL");
+            yield return new KeyBinds(RotateRight, "↻", "RR");
+            yield return new KeyBinds(HardDrop, "⤓", "HD");
+            yield return new KeyBinds(Pause, "⏸", "Ps");
+            yield return new KeyBinds(Resume, "▷", "Rs");
+            yield return new KeyBinds(Exit, "✕", "Ex");
         }
     }
 }

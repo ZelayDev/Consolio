@@ -37,6 +37,10 @@ namespace Consolio.Snake
             ". ", "a ", "@ "
         ];
 
+        public int Offset { get; init; } = 1;
+        
+        public bool UseActionIcons { get; init; } = false;
+
 
         [JsonIgnore] public int CellLength => Cells[0].Length; //TODO
 

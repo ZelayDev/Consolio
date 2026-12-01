@@ -1,6 +1,6 @@
 namespace Consolio.Snake
 {
-    internal enum SnakeAction 
+    public enum SnakeAction 
     {
         None,
         Left,

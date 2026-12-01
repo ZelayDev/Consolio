@@ -86,6 +86,8 @@ namespace Consolio.Tetromino
             get => _Empty;
             init => _Empty = value;
         }
+
+        public bool UseActionIcons { get; init; } = true;
         
 
         private static string[] CorrectBlocks(string[] Blocks)

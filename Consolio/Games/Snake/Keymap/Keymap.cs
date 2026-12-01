@@ -2,22 +2,20 @@ using static System.ConsoleKey;
 
 namespace Consolio.Snake
 {
-    public sealed class Keymap
+    public sealed class Keymap : Keymap<SnakeAction, SnakePauseAction>
     {
         public static readonly Keymap Default = new()
         {
-            Left       = [LeftArrow, A],
-            Up         = [UpArrow, W],
-            Right      = [RightArrow, D],
-            Down       = [DownArrow, S],
+            Left       = [LeftArrow, A, H],
+            Up         = [UpArrow, W, K],
+            Right      = [RightArrow, D, L],
+            Down       = [DownArrow, S,J],
             Accelerate = [Spacebar],
             Pause      = [Escape],
             Resume     = [Enter],
             Exit       = [Backspace, Q]
         };
-
-        private readonly Dictionary<ConsoleKey, SnakeAction> Map = new();
-        private readonly Dictionary<ConsoleKey, SnakePauseAction> PauseMap = new();
+        
 
         public ConsoleKey[] Left
         {
@@ -68,25 +66,16 @@ namespace Consolio.Snake
         } = [Backspace, Q];
 
 
-        internal SnakeAction GetAction(ConsoleKey Key)
+        public override IEnumerable<KeyBinds> GetBinds()
         {
-            return Map.GetValueOrDefault(Key);
-        }
-        
-        internal SnakePauseAction GetPauseAction(ConsoleKey Key)
-        {
-            return PauseMap.GetValueOrDefault(Key);
-        }
-        
-        
-        private ConsoleKey[] BindKeys(ConsoleKey[] Keys, SnakeAction Action)
-        {
-            return Map.Add(Keys, Action);
-        }
-        
-        private ConsoleKey[] BindKeys(ConsoleKey[] Keys, SnakePauseAction Action)
-        {
-            return PauseMap.Add(Keys, Action);
+            yield return new(Left, "←", "ML");
+            yield return new(Up, "↑", "MU");
+            yield return new(Right, "→", "MR");
+            yield return new(Down, "↓", "MD");
+            yield return new(Accelerate, "⇒", "Ac");
+            yield return new(Pause, "⏸", "Ps");
+            yield return new(Resume, "▷", "Rs");
+            yield return new(Exit, "✕", "Ex");
         }
     }
 }

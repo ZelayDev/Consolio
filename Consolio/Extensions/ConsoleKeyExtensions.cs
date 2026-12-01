@@ -8,9 +8,9 @@ namespace Consolio
             {
                 return Key switch
                 {
-                    ConsoleKey.Backspace  => '⌫',
+                    ConsoleKey.Backspace  => 'b',
                     ConsoleKey.Tab        => '↹',
-                    ConsoleKey.Enter      => '⏎',
+                    ConsoleKey.Enter      => 'n',
                     ConsoleKey.Escape     => 'e',
                     ConsoleKey.Spacebar   => '␣',
                     ConsoleKey.LeftArrow  => '←',
@@ -18,7 +18,7 @@ namespace Consolio
                     ConsoleKey.RightArrow => '→',
                     ConsoleKey.DownArrow  => '↓',
                     ConsoleKey.Insert     => 'i',
-                    ConsoleKey.Delete     => '⌦',
+                    ConsoleKey.Delete     => 'd',
                     ConsoleKey.Help       => 'h',
                     ConsoleKey.D0         => '0',
                     ConsoleKey.D1         => '1',

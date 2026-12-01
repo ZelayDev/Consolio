@@ -249,7 +249,7 @@ namespace Consolio.Tetromino
             var Palette = Border.Palette;
 
             var FieldSize     = Anchors.FieldSize;
-            var FieldPosition = Anchors.FieldPosition;
+            var FieldPosition = Anchors.FieldStart;
 
             var X = FieldPosition.X;
             var Y = FieldPosition.Y + (FieldSize.Y >> 1) - 1;
@@ -291,7 +291,7 @@ namespace Consolio.Tetromino
             var Palette = Border.Palette;
 
             var FieldSize     = Anchors.FieldSize;
-            var FieldPosition = Anchors.FieldPosition;
+            var FieldPosition = Anchors.FieldStart;
 
             var X = FieldPosition.X;
             var Y = FieldPosition.Y + (FieldSize.Y >> 1) - 1;
@@ -354,27 +354,27 @@ namespace Consolio.Tetromino
             var BorderStyle = this.BorderStyle;
 
             //Header
-            UIHelper.DrawBorder(Anchors.HeaderPosition, Anchors.HeaderSize, BorderStyle);
+            UIHelper.DrawBorder(Anchors.HeaderStart, Anchors.HeaderSize, BorderStyle);
             Console.Write(Theme.Header);
 
             //Field
-            UIHelper.DrawBorder(Anchors.FieldPosition, Anchors.FieldSize, BorderStyle);
+            UIHelper.DrawBorder(Anchors.FieldStart, Anchors.FieldSize, BorderStyle);
             UpdateLinesAbove(0);
 
             //Statistics
-            UIHelper.DrawBorder(Anchors.StatisticPosition, Anchors.StatisticSize, BorderStyle);
+            UIHelper.DrawBorder(Anchors.StatisticStart, Anchors.StatisticSize, BorderStyle);
             DrawStatisticUI();
 
             //BlockStatistic
-            UIHelper.DrawBorder(Anchors.BlockStatisticPosition, Anchors.BlockStatisticSize, BorderStyle);
+            UIHelper.DrawBorder(Anchors.BlockStatisticStart, Anchors.BlockStatisticSize, BorderStyle);
             DrawBlockStatisticUI();
 
             //NextBlocks
-            UIHelper.DrawBorder(Anchors.NextBlocksPosition, Anchors.NextBlocksSize, BorderStyle);
+            UIHelper.DrawBorder(Anchors.NextBlocksStart, Anchors.NextBlocksSize, BorderStyle);
             DrawNextBlocksUI();
 
             //Keymap
-            UIHelper.DrawBorder(Anchors.KeymapPosition, Anchors.KeymapSize, BorderStyle);
+            UIHelper.DrawBorder(Anchors.KeymapStart, Anchors.KeymapSize, BorderStyle);
             DrawKeymap();
 
             if (Tetromino.Paused)
@@ -392,7 +392,7 @@ namespace Consolio.Tetromino
             var Theme   = this.Theme;
             var Builder = new StringBuilder(128);
 
-            var CursorX    = Anchors.StatisticPosition.X + 1;
+            var CursorX    = Anchors.StatisticStart.X + 1;
             var TotalWidth = Anchors.StatisticSize.X - 2;
 
             var LeaderDots     = Theme.LeaderDots;
@@ -428,7 +428,7 @@ namespace Consolio.Tetromino
 
             var Statistic  = Tetromino.BlockStatistic;
             var TotalWidth = Anchors.BlockStatisticSize.X - 2;
-            var CursorX    = Anchors.BlockStatisticPosition.X + 1;
+            var CursorX    = Anchors.BlockStatisticStart.X + 1;
 
             var NextLine = $"\n\n\x1b[{CursorX + 1}G";
 
@@ -492,57 +492,14 @@ namespace Consolio.Tetromino
 
         private void DrawKeymap()
         {
-            var Keymap  = this.Keymap;
-            var Theme   = this.Theme;
-            var Builder = new StringBuilder(256);
-
-            var CursorX = Anchors.KeymapPosition.X + 2;
-
-            var HeaderColor     = Theme.KeymapIcons;
-            var BindsColor      = Theme.KeymapBinds;
-            var LeaderDotsColor = Theme.LeaderDots;
-
-            var TotalWidth = Anchors.KeymapSize.X - 3;
-
-            void AppendBinds(string Header, ConsoleKey[] Keys, bool IsNotLast = true)
-            {
-                var Count      = Math.Min(8, Keys.Length);
-                var LeaderDots = TotalWidth - Header.Length - Count * 2;
-
-                Builder.SetColor(HeaderColor).Append(Header);
-                Builder.SetColor(LeaderDotsColor).Append('.', LeaderDots);
-                Builder.SetColor(BindsColor);
-
-                if (Count >= 1)
-                {
-                    Builder.SetColor(BindsColor);
-                    Builder.Append(Keys[0].ToChar());
-                }
-
-                for (var i = 1; i < Count; i++)
-                {
-                    Builder.Append(' ');
-                    Builder.Append(Keys[i].ToChar());
-                }
-
-                if (IsNotLast)
-                {
-                    Builder.NextLine(CursorX);
-                }
-            }
-
-            Builder.Append(' ');
-
-            AppendBinds("◀", Keymap.MoveLeft);
-            AppendBinds("▶", Keymap.MoveRight);
-            AppendBinds("↺", Keymap.RotateLeft);
-            AppendBinds("↻", Keymap.RotateRight);
-            AppendBinds("⤓", Keymap.HardDrop);
-            AppendBinds("⏸", Keymap.Pause);
-            AppendBinds("▷", Keymap.Resume);
-            AppendBinds("✕", Keymap.Exit, false);
-
-            Builder.ResetColor();
+            var Builder = new StringBuilder(128);
+            
+            var Start = Anchors.KeymapStart + Vector2Int.OneOne;
+            var Size  = Anchors.KeymapSize.X - 1;
+            var View  = new KeymapView(Keymap, Theme.KeymapIcons, Theme.LeaderDots, Theme.KeymapBinds, Theme.UseActionIcons);
+            
+            Builder.DrawBorder(Anchors.KeymapStart, Anchors.KeymapSize, Theme.BorderStyle)
+                   .DrawKeymap(Start, Size, View);
 
             Console.Out.Write(Builder);
         }

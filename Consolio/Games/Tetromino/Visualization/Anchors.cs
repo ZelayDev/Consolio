@@ -14,20 +14,20 @@ namespace Consolio.Tetromino
 
         public readonly Vector2Int NextBlocks;
 
-        public Vector2Int HeaderPosition         { get; private set; }
-        public Vector2Int FieldPosition          { get; private set; }
-        public Vector2Int StatisticPosition      { get; private set; }
-        public Vector2Int NextBlocksPosition     { get; private set; }
-        public Vector2Int KeymapPosition         { get; private set; }
-        public Vector2Int BlockStatisticPosition { get; private set; }
+        public Vector2Int HeaderStart         { get; private set; }
+        public Vector2Int FieldStart          { get; private set; }
+        public Vector2Int StatisticStart      { get; private set; }
+        public Vector2Int NextBlocksStart     { get; private set; }
+        public Vector2Int KeymapStart         { get; private set; }
+        public Vector2Int BlockStatisticStart { get; private set; }
 
-        public Vector2Int FieldContent          => FieldPosition + Vector2Int.OneOne;
-        public Vector2Int NextBlocksContent     => NextBlocksPosition + Vector2Int.OneOne;
-        public Vector2Int BlockStatisticContent => BlockStatisticPosition + new Vector2Int(BlockStatisticSize.X - 1, 1);
+        public Vector2Int FieldContent          => FieldStart + Vector2Int.OneOne;
+        public Vector2Int NextBlocksContent     => NextBlocksStart + Vector2Int.OneOne;
+        public Vector2Int BlockStatisticContent => BlockStatisticStart + new Vector2Int(BlockStatisticSize.X - 1, 1);
 
-        public Vector2Int ScorePosition => StatisticPosition + new Vector2Int(StatisticSize.X - 1, 1);
-        public Vector2Int LinesPosition => StatisticPosition + new Vector2Int(StatisticSize.X - 1, 2);
-        public Vector2Int LevelPosition => StatisticPosition + new Vector2Int(StatisticSize.X - 1, 3);
+        public Vector2Int ScorePosition => StatisticStart + new Vector2Int(StatisticSize.X - 1, 1);
+        public Vector2Int LinesPosition => StatisticStart + new Vector2Int(StatisticSize.X - 1, 2);
+        public Vector2Int LevelPosition => StatisticStart + new Vector2Int(StatisticSize.X - 1, 3);
 
 
         public Anchors(Config Config)
@@ -50,12 +50,12 @@ namespace Consolio.Tetromino
         {
             var Center = (ScreenWidth + 1) / 2;
 
-            HeaderPosition         = new Vector2Int(Center - (HeaderLength + 1) / 2, 0);
-            FieldPosition          = new Vector2Int(Center - FieldSize.X / 2 + 1, 3);
-            StatisticPosition      = new Vector2Int(FieldPosition.X - StatisticSize.X, FieldPosition.Y);
-            NextBlocksPosition     = new Vector2Int(FieldPosition.X + FieldSize.X, FieldPosition.Y);
-            KeymapPosition         = new Vector2Int(NextBlocksPosition.X, NextBlocksPosition.Y + NextBlocksSize.Y);
-            BlockStatisticPosition = new Vector2Int(StatisticPosition.X, StatisticPosition.Y + 5);
+            HeaderStart         = new Vector2Int(Center - (HeaderLength + 1) / 2, 0);
+            FieldStart          = new Vector2Int(Center - FieldSize.X / 2 + 1, 3);
+            StatisticStart      = new Vector2Int(FieldStart.X - StatisticSize.X, FieldStart.Y);
+            NextBlocksStart     = new Vector2Int(FieldStart.X + FieldSize.X, FieldStart.Y);
+            KeymapStart         = new Vector2Int(NextBlocksStart.X, NextBlocksStart.Y + NextBlocksSize.Y);
+            BlockStatisticStart = new Vector2Int(StatisticStart.X, StatisticStart.Y + 5);
         }
     }
 }
