@@ -38,9 +38,9 @@ namespace Consolio
 
         protected abstract void Tick();
 
-        protected abstract void HandleKey(ConsoleKey Key);
+        protected abstract void HandleKey(ConsoleKeyInfo KeyInfo);
         
-        protected abstract void HandleKeyPaused(ConsoleKey Key);
+        protected abstract void HandleKeyPaused(ConsoleKeyInfo KeyInfo);
 
 
         protected virtual int GetResumeDelay()
@@ -166,7 +166,7 @@ namespace Consolio
             {
                 while (!Token.IsCancellationRequested)
                 {
-                    var Key = Console.ReadKey(true).Key;
+                    var Key = Console.ReadKey(true);
 
                     if (_GameOver)
                     {

@@ -103,9 +103,9 @@ namespace Consolio.Snake
             }
         }
         
-        protected override void HandleKey(ConsoleKey Key)
+        protected override void HandleKey(ConsoleKeyInfo KeyInfo)
         {
-            switch (Config.Keymap.GetAction(Key))
+            switch (Config.Keymap.GetAction(KeyInfo.Key))
             {
                 case SnakeAction.Left:
                     Execute(Left);
@@ -133,9 +133,9 @@ namespace Consolio.Snake
             }
         }
 
-        protected override void HandleKeyPaused(ConsoleKey Key)
+        protected override void HandleKeyPaused(ConsoleKeyInfo KeyInfo)
         {
-            switch (Config.Keymap.GetPauseAction(Key))
+            switch (Config.Keymap.GetPauseAction(KeyInfo.Key))
             {
                 case SnakePauseAction.Resume:
                     Execute(Resume);

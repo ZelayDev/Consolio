@@ -4,9 +4,9 @@ namespace Consolio.Tetromino
 {
     internal sealed class Field
     {
-        public static readonly Vector2Int MinSize = new(10, 20);
+        public static readonly Vector2Int MinSize     = new(10, 20);
         public static readonly Vector2Int DefaultSize = new(10, 20);
-        
+
         private readonly int[,] Cells;
 
         public readonly Vector2Int Size;
@@ -38,12 +38,17 @@ namespace Consolio.Tetromino
 
             foreach (var Cell in Block.EnumerateCells(Position))
             {
+                if (Cell.X < 0 || Cell.X >= Size.X)
+                {
+                    return true;
+                }
+
                 if (Cell.Y >= Size.Y)
                 {
                     continue;
                 }
-                if (Cell.X < 0 || Cell.X >= Size.X || Cell.Y < 0
-                    || Cells[Cell.X, Cell.Y] != 0)
+
+                if (Cell.Y < 0 || Cells[Cell.X, Cell.Y] != 0)
                 {
                     return true;
                 }

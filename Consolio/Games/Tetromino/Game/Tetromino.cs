@@ -83,16 +83,16 @@ namespace Consolio.Tetromino
             }
         }
 
-        protected override void HandleKey(ConsoleKey Key)
+        protected override void HandleKey(ConsoleKeyInfo KeyInfo)
         {
-            switch (Config.Keymap.GetAction(Key))
+            switch (Config.Keymap.GetAction(KeyInfo.Key))
             {
                 case TetrominoAction.MoveLeft:
-                    Execute(MoveLeft);
+                    Execute(KeyInfo.Modifiers == ConsoleModifiers.Shift ? PushLeft : MoveLeft);
                     break;
 
                 case TetrominoAction.MoveRight:
-                    Execute(MoveRight);
+                    Execute(KeyInfo.Modifiers == ConsoleModifiers.Shift ? PushRight : MoveRight);
                     break;
 
                 case TetrominoAction.RotateLeft:
@@ -113,9 +113,9 @@ namespace Consolio.Tetromino
             }
         }
 
-        protected override void HandleKeyPaused(ConsoleKey Key)
+        protected override void HandleKeyPaused(ConsoleKeyInfo KeyInfo)
         {
-            switch (Config.Keymap.GetPauseAction(Key))
+            switch (Config.Keymap.GetPauseAction(KeyInfo.Key))
             {
                 case TetrominoPauseAction.Resume:
                     Execute(Resume);
@@ -154,6 +154,28 @@ namespace Consolio.Tetromino
             Move(1);
         }
 
+        private void PushLeft()
+        {
+            var Block       = CurrentBlock.Value;
+            var NewPosition = GetSlidingPosition(Block, Vector2Int.Left);
+
+            if (Block.Position != NewPosition)
+            {
+                CurrentBlock.Value = new PlacedBlock(NewPosition, Block.Block);
+            }
+        }
+
+        private void PushRight()
+        {
+            var Block       = CurrentBlock.Value;
+            var NewPosition = GetSlidingPosition(Block, Vector2Int.Right);
+
+            if (Block.Position != NewPosition)
+            {
+                CurrentBlock.Value = new PlacedBlock(NewPosition, Block.Block);
+            }
+        }
+        
         private void RotateLeft()
         {
             var Block   = CurrentBlock.Value;
@@ -292,15 +314,7 @@ namespace Consolio.Tetromino
                 CurrentBlock.Value = new PlacedBlock(NewPosition, Block.Block);
             }
         }
-
-        private void ChangeBlock()
-        {
-            var NextBlock = NextBlocks.Dequeue();
-            NextBlocks.Enqueue(BlockRandomizer.Next());
-            CurrentBlock.Value = new PlacedBlock(StartBlockPosition, NextBlock);
-            NextBlocksChanged?.Invoke(NextBlocks);
-        }
-
+        
         private void PlaceBlock(PlacedBlock Block)
         {
             if (!Field.Add(Block.Position, Block.Block))
@@ -317,23 +331,16 @@ namespace Consolio.Tetromino
             PlacedBlocks[BlockIndex] = Count;
             OnBlockPlaced?.Invoke(BlockIndex, Count);
         }
-
-
-        private Vector2Int GetShadowPosition(PlacedBlock Block)
+        
+        
+        private void ChangeBlock()
         {
-            var Field    = this.Field;
-            var Position = Block.Position;
-
-            while (!Field.Overlaps(Position, Block.Block))
-            {
-                Position.Y--;
-            }
-
-            Position.Y++;
-
-            return Position;
+            var NextBlock = NextBlocks.Dequeue();
+            NextBlocks.Enqueue(BlockRandomizer.Next());
+            CurrentBlock.Value = new PlacedBlock(StartBlockPosition, NextBlock);
+            NextBlocksChanged?.Invoke(NextBlocks);
         }
-
+        
         private void FillBlockQueue()
         {
             var Queue      = NextBlocks;
@@ -344,7 +351,34 @@ namespace Consolio.Tetromino
                 Queue.Enqueue(Randomizer.Next());
             }
         }
+        
 
+        private Vector2Int GetShadowPosition(PlacedBlock Block)
+        {
+            return GetSlidingPosition(Block, Vector2Int.Down);
+        }
+
+        private Vector2Int GetSlidingPosition(PlacedBlock Block, Vector2Int Direction)
+        {
+            var Field    = this.Field;
+            var Position = Block.Position;
+
+            while (true)
+            {
+                var NewPosition = Position + Direction;
+
+                if (Field.Overlaps(NewPosition, Block.Block))
+                {
+                    break;
+                }
+
+                Position = NewPosition;
+            }
+
+            return Position;
+        }
+
+        
         private static Vector2Int GetStartBlockPosition(Vector2Int FieldSize)
         {
             return new Vector2Int((FieldSize.X >> 1) - 1, FieldSize.Y + 2);
