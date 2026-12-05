@@ -21,15 +21,5 @@ namespace Consolio
         {
             await AppManager.CheckScreenSize(Source);
         }
-
-        public async Task CheckScreen<T>(T Item1)
-        {
-            await CheckScreen();
-        }
-
-        public async Task CheckScreen<T>(T Item1, T Item2)
-        {
-            await CheckScreen();
-        }
     }
 }

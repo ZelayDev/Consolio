@@ -35,7 +35,7 @@ namespace Consolio.Snake
             Config = ConfigLoader.Load("Snake", Config.Default);
 
             Field    = new Field(Config.FieldSize);
-            Renderer = new Renderer(this, Field, Config);
+            Renderer = new Renderer(this, RenderContext, Field, Config);
             Random   = new Random();
 
             Premoves      = new Queue<Direction>(Config.PremoveBuffer);

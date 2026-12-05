@@ -61,10 +61,8 @@ namespace Consolio
             {
                 return;
             }
-            else
-            {
-                ScreenSize = Size;
-            }
+            
+            ScreenSize = Size;
             
             if (Size.X < MinSize.X || Size.Y < MinSize.Y)
             {

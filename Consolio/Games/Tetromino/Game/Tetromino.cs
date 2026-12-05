@@ -40,7 +40,7 @@ namespace Consolio.Tetromino
         {
             Config   = ConfigLoader.Load("Tetromino", Config.Default);
             Field    = new Field(Config.FieldSize);
-            Renderer = new Renderer(this, Field, Config);
+            Renderer = new Renderer(this, RenderContext, Field, Config);
 
             BlockRandomizer    = GetRandomizer(Config.RandomizerKind, Config.Theme.Colors.Length);
             StartBlockPosition = GetStartBlockPosition(Config.FieldSize);

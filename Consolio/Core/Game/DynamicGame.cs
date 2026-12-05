@@ -5,11 +5,11 @@ namespace Consolio
         private readonly ExecutableQueue ExecutableQueue;
         private readonly Timer           Timer;
 
+        public readonly AsyncEvent<bool> PausedChanged;
+
         private bool _Paused;
 
         public bool Paused => _Paused;
-        
-        public AsyncEvent<bool> PausedChanged;
 
 
         protected DynamicGame(AppManager Manager) : base(Manager)
@@ -117,7 +117,7 @@ namespace Consolio
 
             Volatile.Write(ref _Paused, false);
             await PausedChanged.Invoke(false);
-            Timer.Resume();
+            Timer.Start();
         }
 
         protected void Execute(Action Action)

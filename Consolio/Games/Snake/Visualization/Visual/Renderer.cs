@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Consolio.Snake
 {
-    internal sealed class Renderer : IRenderer
+    internal sealed class Renderer : GameRenderer
     {
         private readonly Snake Snake;
         private readonly Field Field;
@@ -20,7 +20,8 @@ namespace Consolio.Snake
         private readonly string ScoreColor;
 
 
-        public Renderer(Snake Snake, Field Field, Config Config)
+        public Renderer(Snake Snake, RenderContext Context, Field Field, Config Config)
+            : base(Context)
         {
             this.Snake = Snake;
             this.Field = Field;
@@ -47,14 +48,13 @@ namespace Consolio.Snake
         }
 
         
-        public async Task OnScreenSizeChanged(Vector2Int ScreenSize)
+        public override async Task OnScreenSizeChanged(Vector2Int ScreenSize)
         {
             Anchors.Update(ScreenSize);
-            Console.Clear();
             await DrawUI();
         }
 
-        public Vector2Int GetMinScreenSize()
+        public override Vector2Int GetMinScreenSize()
         {
             return Anchors.MinScreenSize;
         }
@@ -105,8 +105,6 @@ namespace Consolio.Snake
 
         private async Task DrawUI()
         {
-            await CheckScreen();
-            
             var Anchors = this.Anchors;
             var Theme   = this.Theme;
             var Builder = new StringBuilder(512);
@@ -120,6 +118,7 @@ namespace Consolio.Snake
             DrawField(Builder);
             DrawKeymap(Builder);
 
+            Console.Clear();
             await Console.Out.WriteAsync(Builder);
         }
 
@@ -181,18 +180,6 @@ namespace Consolio.Snake
             var Y = Start.Y + (Field.Height - 1 - Cell.Y);
 
             return new Vector2Int(X, Y);
-        }
-        
-        
-        //TODO: Out methods
-        private async Task CheckScreen()
-        {
-            
-        }
-        
-        private async Task UpdateScreen()
-        {
-            
         }
     }
 }

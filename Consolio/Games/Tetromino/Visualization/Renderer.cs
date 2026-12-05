@@ -2,7 +2,7 @@ using System.Text;
 
 namespace Consolio.Tetromino
 {
-    internal sealed class Renderer : IRenderer
+    internal sealed class Renderer : GameRenderer
     {
         private readonly Keymap    Keymap;
         private readonly Theme     Theme;
@@ -17,7 +17,8 @@ namespace Consolio.Tetromino
         private readonly string EmptyView;
 
 
-        public Renderer(Tetromino Tetromino, Field Field, Config Config)
+        public Renderer(Tetromino Tetromino, RenderContext Context, Field Field, Config Config)
+            : base(Context)
         {
             this.Tetromino = Tetromino;
             this.Field     = Field;
@@ -106,12 +107,12 @@ namespace Consolio.Tetromino
         }
 
 
-        public Vector2Int GetMinScreenSize()
+        public override Vector2Int GetMinScreenSize()
         {
             return Anchors.MinScreenSize;
         }
 
-        public async Task OnScreenSizeChanged(Vector2Int ScreenSize)
+        public override async Task OnScreenSizeChanged(Vector2Int ScreenSize)
         {
             Anchors.Update(ScreenSize);
             Console.Clear();
@@ -134,7 +135,7 @@ namespace Consolio.Tetromino
         private async Task UpdateBlock(PlacedBlock Old, PlacedBlock New)
         {
             await CheckScreen();
-            
+
             if (New.Block.Id == Old.Block.Id)
             {
                 RemoveBlock(Old);
@@ -145,7 +146,7 @@ namespace Consolio.Tetromino
         private async Task UpdateNextBlocks(Queue<Block> Queue)
         {
             await CheckScreen();
-            
+
             var Builder = new StringBuilder(128);
 
             var Start = Anchors.NextBlocksContent;
@@ -207,7 +208,7 @@ namespace Consolio.Tetromino
         private async Task UpdateIndicator(Vector2Int Position, int Value)
         {
             await CheckScreen();
-            
+
             var Builder = new StringBuilder(64);
             var String  = Value.ToString();
 
@@ -222,7 +223,7 @@ namespace Consolio.Tetromino
         private async Task UpdateBlockCount(int Index, int Count)
         {
             await CheckScreen();
-            
+
             var String   = Count.ToString();
             var Position = Anchors.BlockStatisticContent + new Vector2Int(-String.Length, Index * 2 + 1);
             var Builder  = new StringBuilder(64);
@@ -247,7 +248,7 @@ namespace Consolio.Tetromino
         private async Task DrawOverlay(string Text)
         {
             await CheckScreen();
-            
+
             var Builder = new StringBuilder(256);
 
             var Border  = Theme.BorderStyle;
@@ -291,7 +292,7 @@ namespace Consolio.Tetromino
         private async Task HideOverlay()
         {
             await CheckScreen();
-            
+
             var Builder = new StringBuilder(256);
 
             var Border  = Theme.BorderStyle;
@@ -546,19 +547,6 @@ namespace Consolio.Tetromino
 
             Builder.ResetColor();
             Console.Out.Write(Builder);
-        }
-
-
-        
-        //TODO: Out methods
-        private Task CheckScreen()
-        {
-            return Task.CompletedTask;
-        }
-        
-        private async Task UpdateScreen()
-        {
-            await OnScreenSizeChanged(new Vector2Int(Console.WindowWidth, Console.WindowHeight));
         }
     }
 }

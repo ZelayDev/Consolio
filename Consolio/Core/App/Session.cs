@@ -7,11 +7,14 @@ namespace Consolio
 
         public bool IsCompleted => CompletionSource.Task.IsCompleted;
 
+        protected readonly RenderContext RenderContext;
+
 
         protected Session(AppManager Manager)
         {
             AppManager       = Manager;
             CompletionSource = new TaskCompletionSource();
+            RenderContext    = new(this, AppManager);
         }
 
         protected Session(Session Base) : this(Base.AppManager) { }
@@ -102,12 +105,6 @@ namespace Consolio
         protected void Exit()
         {
             CompletionSource.SetCanceled();
-        }
-
-        
-        protected RenderContext GetRenderContext()
-        {
-            return new RenderContext(this, AppManager);
         }
     }
 }
