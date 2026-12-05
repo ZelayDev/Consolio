@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Consolio.Snake
 {
-    internal sealed class Renderer : IScreen
+    internal sealed class Renderer : IRenderer
     {
         private readonly Snake Snake;
         private readonly Field Field;
@@ -19,11 +19,18 @@ namespace Consolio.Snake
         private readonly string FoodColor;
         private readonly string ScoreColor;
 
+        private SessionContext Context;
+
+
+        public Vector2Int MinScreenSize => Anchors.MinScreenSize;
+
 
         public Renderer(Snake Snake, Field Field, Config Config)
         {
             this.Snake = Snake;
             this.Field = Field;
+
+            Context = null!;
 
             Theme  = Config.Theme;
             Keymap = Config.Keymap;
@@ -39,10 +46,13 @@ namespace Consolio.Snake
         }
 
 
-        public void Initialize()
+        public void Initialize(SessionContext Context)
         {
-            ScreenSizeObserver.Update();
+            this.Context = Context;
+            
+            Context.Update();
             Snake.Length.Changed += UpdateScore;
+            Snake.PausedChanged  += OnPausedChanged;
         }
 
         public void OnScreenSizeChanged(int ScreenWidth, int ScreenHeight)
@@ -55,7 +65,7 @@ namespace Consolio.Snake
 
         public void Update(Vector2Int Position)
         {
-            ScreenSizeObserver.Check();
+            Context.Check();
 
             var Cell  = Field[Position];
             var View  = Palette.GetPart(Cell);
@@ -69,6 +79,16 @@ namespace Consolio.Snake
         {
             var Point = GetConsolePosition(Position);
             Console.Write($"{FoodColor}\x1b[{Point.Y + 1};{Point.X + 1}H{Theme.Food}\x1b[0m");
+        }
+
+        public void ShowGameOver()
+        {
+            
+        }
+
+        public void OnPausedChanged(bool Paused)
+        {
+            
         }
 
 

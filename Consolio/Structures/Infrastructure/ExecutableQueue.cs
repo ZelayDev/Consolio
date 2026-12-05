@@ -1,44 +1,37 @@
-using System.Collections.Concurrent;
+using System.Threading.Channels;
 
 namespace Consolio
 {
     public sealed class ExecutableQueue
     {
-        private readonly ConcurrentQueue<Action> PriorityActions = new();
-        private readonly ConcurrentQueue<Action> Actions         = new();
-        private readonly SemaphoreSlim           Signal          = new(0);
-
-        private readonly int Limit;
+        private static readonly UnboundedChannelOptions Options = new UnboundedChannelOptions { SingleReader = true };
+        
+        private readonly Channel<Action> Actions;
+        private readonly Channel<Action> PriorityActions;
 
         private volatile bool _Running;
 
-        private bool Running => _Running;
+        public bool Running => _Running;
 
 
-        public ExecutableQueue(int Limit)
+        public ExecutableQueue()
         {
-            this.Limit = Limit;
+            Actions = Channel.CreateUnbounded<Action>(Options);
+            PriorityActions = Channel.CreateUnbounded<Action>(Options);
         }
-        
-        
+
+
         public void Add(Action Action)
         {
-            if (Actions.Count >= Limit)
-            {
-                return;
-            }
-            
-            Actions.Enqueue(Action);
-            Signal.Release();
+            Actions.Writer.TryWrite(Action);
         }
 
         public void AddPriority(Action Action)
         {
-            PriorityActions.Enqueue(Action);
-            Signal.Release();
+            PriorityActions.Writer.TryWrite(Action);
         }
-        
-        
+
+
         public async Task Run(CancellationToken Token)
         {
             _Running = true;
@@ -47,22 +40,26 @@ namespace Consolio
             {
                 while (!Token.IsCancellationRequested)
                 {
-                    await Signal.WaitAsync(Token);
-
-                    while (PriorityActions.TryDequeue(out var PriorityAction))
+                    while (PriorityActions.Reader.TryRead(out var PriorityAction))
                     {
                         PriorityAction();
                     }
 
-                    if (Actions.TryDequeue(out var NormalAction))
+                    if (Actions.Reader.TryRead(out var NormalAction))
                     {
                         NormalAction();
+                        continue;
                     }
+
+                    var WaitPriority = PriorityActions.Reader.WaitToReadAsync(Token).AsTask();
+                    var WaitNormal   = Actions.Reader.WaitToReadAsync(Token).AsTask();
+
+                    await Task.WhenAny(WaitPriority, WaitNormal);
                 }
             }
             catch (OperationCanceledException)
             {
-                
+
             }
             finally
             {

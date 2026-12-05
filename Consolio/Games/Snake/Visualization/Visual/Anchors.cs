@@ -8,6 +8,7 @@ namespace Consolio.Snake
         public readonly Vector2Int StatisticSize;
         public readonly Vector2Int FieldSize;
         public readonly Vector2Int KeymapSize;
+        public readonly Vector2Int MinScreenSize;
 
         public Vector2Int HeaderStart;
         public Vector2Int StatisticStart;
@@ -28,6 +29,12 @@ namespace Consolio.Snake
             StatisticSize = new Vector2Int(Width, 3);
             FieldSize     = new Vector2Int(Width, Config.FieldSize.Y + 2);
             KeymapSize    = new Vector2Int(20, 10);
+
+            MinScreenSize = new Vector2Int
+            (
+                Math.Max(HeaderSize.X, FieldSize.X + KeymapSize.X),
+                HeaderSize.Y + Math.Max(StatisticSize.Y, FieldSize.Y)
+            );
             
             FieldOffset = Theme.Offset + 1;
         }

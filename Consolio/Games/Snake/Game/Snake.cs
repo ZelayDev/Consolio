@@ -1,6 +1,6 @@
 namespace Consolio.Snake
 {
-    public sealed class Snake : DynamicGame
+    public sealed class Snake : Game
     {
         #region Constants
         private const int StartLength = 3;
@@ -26,15 +26,13 @@ namespace Consolio.Snake
         #endregion
 
         #region Properties
-        public override IScreen Screen => Renderer;
-        
         private Direction Direction => Premoves.TryPeek(out var Direction) ? Direction : LastDirection;
         #endregion
 
         #region Constructors
-        public Snake(Config Config) : base(Config.InputBuffer)
+        public Snake()
         {
-            this.Config = Config;
+            Config = ConfigLoader.Load("Snake", Config.Default);
 
             Field    = new Field(Config.FieldSize);
             Renderer = new Renderer(this, Field, Config);
@@ -50,14 +48,12 @@ namespace Consolio.Snake
         #endregion
 
         #region OverrideMethods
-        protected override void Initialize()
+        public override int GetTickDelay()
         {
-            PlaceSnake(StartLength);
-            Renderer.Initialize();
-            PlaceFood();
+            return Delay;
         }
-
-        protected override void Tick()
+        
+        public override void Tick()
         {
             if (!Premoves.TryDequeue(out var Direction))
             {
@@ -109,6 +105,26 @@ namespace Consolio.Snake
                 PlaceFood();
             }
         }
+        
+        
+        protected override void Initialize()
+        {
+            PlaceSnake(StartLength);
+            Renderer.Initialize(SessionContext);
+            PlaceFood();
+        }
+
+        protected override void OnGameOver()
+        {
+            Renderer.ShowGameOver();
+        }
+        
+        
+        protected override int GetResumeDelay()
+        {
+            return Config.Delay.ResumeDelay;
+        }
+        
 
         protected override void HandleKey(ConsoleKeyInfo KeyInfo)
         {
@@ -154,14 +170,10 @@ namespace Consolio.Snake
             }
         }
 
-        protected override int GetTickDelay()
-        {
-            return Delay;
-        }
 
-        protected override int GetResumeDelay()
+        protected override IRenderer GetRenderer()
         {
-            return Config.Delay.ResumeDelay;
+            return Renderer;
         }
         #endregion
 

@@ -1,6 +1,6 @@
 namespace Consolio.Tetromino
 {
-    public sealed class Tetromino : DynamicGame
+    public sealed class Tetromino : Game
     {
         #region Data
         private readonly Config   Config;
@@ -28,19 +28,16 @@ namespace Consolio.Tetromino
         #endregion
 
         #region Properties
-        public override IScreen Screen => Renderer;
-
         public ReadOnlySpan<int> BlockStatistic => PlacedBlocks;
         #endregion
 
         #region Constructors
-        public Tetromino(Config Config) : base(Config.InputBuffer)
+        public Tetromino()
         {
-            this.Config = Config;
-
+            Config   = ConfigLoader.Load("Tetromino", Config.Default);
             Field    = new Field(Config.FieldSize);
             Renderer = new Renderer(this, Field, Config);
-
+            
             BlockRandomizer    = GetRandomizer(Config.RandomizerKind, Config.Theme.Colors.Length);
             StartBlockPosition = GetStartBlockPosition(Config.FieldSize);
 
@@ -53,21 +50,12 @@ namespace Consolio.Tetromino
         #endregion
 
         #region OverrideMethods
-        protected override void Initialize()
+        public override int GetTickDelay()
         {
-            CurrentBlock.Value = new PlacedBlock(StartBlockPosition, BlockRandomizer.Next());
-            FillBlockQueue();
-            
-            Renderer.Initialize();
-
-            Delay = Config.Delay.StartDelay;
-
-            Score.Value = 0;
-            Lines.Value = 0;
-            Level.Value = 0;
+            return Delay;
         }
-
-        protected override void Tick()
+        
+        public override void Tick()
         {
             var Block       = CurrentBlock.Value;
             var NewPosition = Block.Position;
@@ -82,6 +70,33 @@ namespace Consolio.Tetromino
                 CurrentBlock.Value = new PlacedBlock(NewPosition, Block.Block);
             }
         }
+        
+        
+        protected override void Initialize()
+        {
+            CurrentBlock.Value = new PlacedBlock(StartBlockPosition, BlockRandomizer.Next());
+            FillBlockQueue();
+            
+            Renderer.Initialize(SessionContext);
+
+            Delay = Config.Delay.StartDelay;
+
+            Score.Value = 0;
+            Lines.Value = 0;
+            Level.Value = 0;
+        }
+
+        protected override void OnGameOver()
+        {
+            Renderer.ShowGameOver();
+        }
+
+        
+        protected override int GetResumeDelay()
+        {
+            return Config.Delay.ResumeDelay;
+        }
+
 
         protected override void HandleKey(ConsoleKeyInfo KeyInfo)
         {
@@ -122,24 +137,15 @@ namespace Consolio.Tetromino
                     break;
 
                 case TetrominoPauseAction.Exit:
-                    Exit();
+                    Execute(Exit);
                     break;
             }
         }
-
-        protected override void OnGameOver()
+        
+        
+        protected override IRenderer GetRenderer()
         {
-            Renderer.ShowGameOver();
-        }
-
-        protected override int GetTickDelay()
-        {
-            return Delay;
-        }
-
-        protected override int GetResumeDelay()
-        {
-            return Config.Delay.ResumeDelay;
+            return Renderer;
         }
         #endregion
 

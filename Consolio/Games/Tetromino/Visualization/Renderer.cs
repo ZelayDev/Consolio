@@ -2,7 +2,7 @@ using System.Text;
 
 namespace Consolio.Tetromino
 {
-    internal sealed class Renderer : IScreen
+    internal sealed class Renderer : IRenderer
     {
         private readonly Keymap    Keymap;
         private readonly Theme     Theme;
@@ -15,12 +15,18 @@ namespace Consolio.Tetromino
 
         private readonly string BlockView;
         private readonly string EmptyView;
+        
+        private SessionContext Context;
+
+        public Vector2Int MinScreenSize => Anchors.MinScreenSize;
 
 
         public Renderer(Tetromino Tetromino, Field Field, Config Config)
         {
             this.Tetromino = Tetromino;
             this.Field     = Field;
+            
+            Context = null!;
 
             Keymap = Config.Keymap;
             Theme  = Config.Theme;
@@ -35,17 +41,19 @@ namespace Consolio.Tetromino
         }
 
 
-        public void Initialize()
+        public void Initialize(SessionContext Context)
         {
-            Tetromino.PausedChanged += ScreenSizeObserver.Check;
-            Tetromino.Score.Changed += ScreenSizeObserver.Check;
-            Tetromino.Lines.Changed += ScreenSizeObserver.Check;
-            Tetromino.Level.Changed += ScreenSizeObserver.Check;
+            this.Context = Context;
+            
+            Tetromino.PausedChanged += Context.Check;
+            Tetromino.Score.Changed += Context.Check;
+            Tetromino.Lines.Changed += Context.Check;
+            Tetromino.Level.Changed += Context.Check;
 
-            Tetromino.CurrentBlock.Changed += ScreenSizeObserver.Check;
-            Tetromino.Shadow.Changed       += ScreenSizeObserver.Check;
-            Tetromino.OnBlockPlaced        += ScreenSizeObserver.Check;
-            Tetromino.NextBlocksChanged    += ScreenSizeObserver.Check;
+            Tetromino.CurrentBlock.Changed += Context.Check;
+            Tetromino.Shadow.Changed       += Context.Check;
+            Tetromino.OnBlockPlaced        += Context.Check;
+            Tetromino.NextBlocksChanged    += Context.Check;
 
             Tetromino.PausedChanged += UpdatePaused;
             Tetromino.Score.Changed += UpdateScore;
@@ -57,12 +65,12 @@ namespace Consolio.Tetromino
             Tetromino.OnBlockPlaced        += UpdateBlockCount;
             Tetromino.NextBlocksChanged    += UpdateNextBlocks;
 
-            ScreenSizeObserver.Update();
+            Context.Update();
         }
 
         public void UpdateLinesAbove(int Line)
         {
-            ScreenSizeObserver.Check();
+            Context.Check();
 
             var Field   = this.Field;
             var Palette = this.Palette;
@@ -493,11 +501,11 @@ namespace Consolio.Tetromino
         private void DrawKeymap()
         {
             var Builder = new StringBuilder(128);
-            
+
             var Start = Anchors.KeymapStart + Vector2Int.OneOne;
             var Size  = Anchors.KeymapSize.X - 1;
             var View  = new KeymapView(Keymap, Theme.KeymapIcons, Theme.LeaderDots, Theme.KeymapBinds, Theme.UseActionIcons);
-            
+
             Builder.DrawBorder(Anchors.KeymapStart, Anchors.KeymapSize, Theme.BorderStyle)
                    .DrawKeymap(Start, Size, View);
 

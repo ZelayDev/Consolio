@@ -1,17 +1,17 @@
 using System.Text;
-using Consolio.Snake;
+using Consolio.Tetromino;
 
 namespace Consolio
 {
-    public sealed class Hub : IScreen
+    public sealed class Hub : Session
     {
         #region Constants & StaticFields
         private const string SectionTitle = "Games";
 
         private static readonly GameFactory[] GameFactories =
         [
-            new("Tetromino", static () => new Tetromino.Tetromino(ConfigLoader.Load("Tetromino", Tetromino.Config.Default))),
-            new("Snake", static () => new Snake.Snake(ConfigLoader.Load("Snake", Snake.Config.Default)))
+            new("Tetromino", static () => new Tetromino.Tetromino()),
+            new("Snake", static () => new Snake.Snake())
         ];
 
         private static readonly string[] HeaderLines =
@@ -28,60 +28,31 @@ namespace Consolio
         #endregion
 
         #region Fields
+        private readonly AppManager      AppManager;
         private readonly HubTheme        Theme;
         private readonly Observable<int> Selection;
 
         private Vector2Int ScreenSize;
         private Vector2Int Start;
-        
-        private bool Running;
-        #endregion
-
-        #region Properties
-        public bool AutoScreenUpdate => true;
         #endregion
 
         #region Constructors
-        public Hub()
+        public Hub(AppManager AppManager)
         {
-            Theme     = LoadTheme();
-            Selection = new Observable<int>();
-            Running   = true;
-
-            Selection.Changed += UpdateSelection;
+            this.AppManager = AppManager;
             
-            ScreenSizeObserver.Push(this);
+            Theme             =  LoadTheme();
+            Selection         =  new Observable<int>();
+            Selection.Changed += UpdateSelection;
         }
         #endregion
 
-        #region Running
-        public static async Task Main(string[] Arguments)
+        #region Session
+        public override Vector2Int MinScreenSize => new();//TODO
+        
+        public override void OnKeyDown(ConsoleKeyInfo KeyInfo)
         {
-            Console.OutputEncoding = Encoding.UTF8;
-
-            Console.Write("\x1b[?1049h");
-            Console.CursorVisible = false;
-
-            await new Hub().Run();
-
-            Console.Write("\x1b[?1049l");
-            Console.CursorVisible = true;
-        }
-
-        public async Task Run()
-        {
-            while (Running)
-            {
-                ScreenSizeObserver.Check();
-                await HandleKey(Console.ReadKey(true).Key);
-            }
-        }
-        #endregion
-
-        #region KeyHandling
-        private async Task HandleKey(ConsoleKey Key)
-        {
-            switch (Key)
+            switch (KeyInfo.Key)
             {
                 case ConsoleKey.DownArrow:
                     MoveSelectionDown();
@@ -92,36 +63,27 @@ namespace Consolio
                     break;
 
                 case ConsoleKey.Enter:
-                    await RunGame();
+                    RunGame();
                     break;
 
                 case ConsoleKey.Escape or ConsoleKey.Backspace or ConsoleKey.Q:
-                    Running = false;
+                    Exit();
                     break;
             }
         }
-        
-        private async Task RunGame()
+
+        public override void OnScreenSizeChanged(int ScreenWidth, int ScreenHeight)
         {
-            try
-            {
-                var Game = GameFactories[Selection.Value].Factory();
-
-                ScreenSizeObserver.Push(Game.Screen);
-
-                await Game.Run();
-
-                ScreenSizeObserver.Pop();
-                ScreenSizeObserver.Update();
-            }
-            catch (Exception Exception)
-            {
-                Console.Write("\x1b[?1049l");
-                Console.SetCursorPosition(0, 0);
-                Console.WriteLine(Exception.GetType().FullName);
-                Console.WriteLine(Exception.Message);
-                Console.WriteLine(Exception.StackTrace);
-            }
+            ScreenSize = new Vector2Int(ScreenWidth, ScreenHeight);
+            Console.Clear();
+            DrawMenu();
+        }
+        #endregion
+        
+        #region Interactive
+        private void RunGame()
+        {
+            GameFactories[Selection.Value].Factory().Run(new SessionContext(SessionContext));
         }
 
         private void MoveSelectionDown()
@@ -146,17 +108,9 @@ namespace Consolio
         #endregion
 
         #region Visual
-        public void OnScreenSizeChanged(int Width, int Height)
-        {
-            ScreenSize = new Vector2Int(Width, Height);
-            Console.Clear();
-            DrawMenu();
-        }
-        
-
         private void DrawMenu()
         {
-            ScreenSizeObserver.Check();
+            SessionContext.Check();
 
             var Theme      = this.Theme;
             var ScreenSize = this.ScreenSize;
@@ -245,7 +199,7 @@ namespace Consolio
 
         private void UpdateSelection(int Old, int New)
         {
-            ScreenSizeObserver.Check();
+            SessionContext.Check();
 
             var Start = this.Start;
             var Width = MenuSize.X;
