@@ -6,8 +6,8 @@ namespace Consolio
     {
         private static readonly UnboundedChannelOptions Options = new UnboundedChannelOptions { SingleReader = true };
         
-        private readonly Channel<Action> Actions;
-        private readonly Channel<Action> PriorityActions;
+        private readonly Channel<AsyncAction> Actions;
+        private readonly Channel<AsyncAction> PriorityActions;
 
         private volatile bool _Running;
 
@@ -16,17 +16,27 @@ namespace Consolio
 
         public ExecutableQueue()
         {
-            Actions = Channel.CreateUnbounded<Action>(Options);
-            PriorityActions = Channel.CreateUnbounded<Action>(Options);
+            Actions = Channel.CreateUnbounded<AsyncAction>(Options);
+            PriorityActions = Channel.CreateUnbounded<AsyncAction>(Options);
         }
 
 
         public void Add(Action Action)
         {
-            Actions.Writer.TryWrite(Action);
+            Add(Action.ToAsync());
         }
 
         public void AddPriority(Action Action)
+        {
+            AddPriority(Action.ToAsync());
+        }
+        
+        public void Add(AsyncAction Action)
+        {
+            Actions.Writer.TryWrite(Action);
+        }
+
+        public void AddPriority(AsyncAction Action)
         {
             PriorityActions.Writer.TryWrite(Action);
         }
@@ -42,12 +52,12 @@ namespace Consolio
                 {
                     while (PriorityActions.Reader.TryRead(out var PriorityAction))
                     {
-                        PriorityAction();
+                        await PriorityAction();
                     }
 
                     if (Actions.Reader.TryRead(out var NormalAction))
                     {
-                        NormalAction();
+                        await NormalAction();
                         continue;
                     }
 

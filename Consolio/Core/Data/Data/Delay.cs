@@ -14,12 +14,6 @@ namespace Consolio
             init => field = Math.Max(0, value);
         }
 
-        public int ResumeDelay
-        {
-            get;
-            init => field = Math.Max(0, value);
-        }
-
 
         public int GetDelay(int Value, int Max)
         {

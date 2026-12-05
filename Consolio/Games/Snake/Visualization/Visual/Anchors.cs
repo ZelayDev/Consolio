@@ -39,9 +39,9 @@ namespace Consolio.Snake
             FieldOffset = Theme.Offset + 1;
         }
 
-        public void Update(int ScreenWidth, int ScreenHeight)
+        public void Update(Vector2Int ScreenSize)
         {
-            var CenterX = ScreenWidth / 2;
+            var CenterX = ScreenSize.X / 2;
 
             HeaderStart    = new Vector2Int(CenterX - HeaderSize.X / 2, 0);
             StatisticStart = new Vector2Int(CenterX - StatisticSize.X / 2, HeaderStart.Y + HeaderSize.Y);

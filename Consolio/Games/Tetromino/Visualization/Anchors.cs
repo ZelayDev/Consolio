@@ -51,9 +51,9 @@ namespace Consolio.Tetromino
         }
 
 
-        public void Update(int ScreenWidth, int ScreenHeight)
+        public void Update(Vector2Int ScreenSize)
         {
-            var Center = (ScreenWidth + 1) / 2;
+            var Center = (ScreenSize.X + 1) / 2;
 
             HeaderStart         = new Vector2Int(Center - (HeaderLength + 1) / 2, 0);
             FieldStart          = new Vector2Int(Center - FieldSize.X / 2 + 1, 3);

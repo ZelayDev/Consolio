@@ -2,8 +2,8 @@ namespace Consolio
 {
     public interface IRenderer
     {
-        public Vector2Int MinScreenSize { get; }
+        public Vector2Int GetMinScreenSize();
 
-        public void OnScreenSizeChanged(int ScreenWidth, int ScreenHeight);
+        public Task OnScreenSizeChanged(Vector2Int ScreenSize);
     }
 }

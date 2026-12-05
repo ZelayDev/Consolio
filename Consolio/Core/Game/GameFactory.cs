@@ -1,4 +1,4 @@
 namespace Consolio
 {
-    public readonly record struct GameFactory(string Name, Func<Game> Factory);
+    public readonly record struct GameFactory(string Name, Func<Session, DynamicGame> Factory);
 }

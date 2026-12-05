@@ -4,6 +4,6 @@ namespace Consolio
     {
         public int GetTickDelay();
 
-        public void Tick();
+        public Task Tick();
     }
 }

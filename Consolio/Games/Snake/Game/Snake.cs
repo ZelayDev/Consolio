@@ -1,6 +1,6 @@
 namespace Consolio.Snake
 {
-    public sealed class Snake : Game
+    public sealed class Snake : DynamicGame
     {
         #region Constants
         private const int StartLength = 3;
@@ -30,7 +30,7 @@ namespace Consolio.Snake
         #endregion
 
         #region Constructors
-        public Snake()
+        public Snake(Session Base) : base(Base)
         {
             Config = ConfigLoader.Load("Snake", Config.Default);
 
@@ -43,7 +43,7 @@ namespace Consolio.Snake
 
             Delay = Config.Delay.StartDelay;
 
-            Length.Changed += OnLengthChanged;
+            Length.Changed.Subscribe(OnLengthChanged);
         }
         #endregion
 
@@ -53,7 +53,7 @@ namespace Consolio.Snake
             return Delay;
         }
         
-        public override void Tick()
+        public override async Task Tick()
         {
             if (!Premoves.TryDequeue(out var Direction))
             {
@@ -69,7 +69,7 @@ namespace Consolio.Snake
 
             if (!Field.IsWithin(NewHeadPosition))
             {
-                GameOver();
+                await GameOver();
                 return;
             }
 
@@ -78,7 +78,7 @@ namespace Consolio.Snake
 
             if (!TargetCell.IsEmpty && !(IsTailCell && !WillEat))
             {
-                GameOver();
+                await GameOver();
                 return;
             }
 
@@ -87,7 +87,7 @@ namespace Consolio.Snake
                 var LastTailPosition = TailPosition;
 
                 TailPosition = Field.RemoveTail(LastTailPosition);
-                Renderer.Update(LastTailPosition);
+                await Renderer.Update(LastTailPosition);
             }
 
             Field[LastHeadPosition] = new Cell(Field[LastHeadPosition].From, Direction);
@@ -96,37 +96,32 @@ namespace Consolio.Snake
             HeadPosition  = NewHeadPosition;
             LastDirection = Direction;
 
-            Renderer.Update(LastHeadPosition);
-            Renderer.Update(NewHeadPosition);
+            await Renderer.Update(LastHeadPosition);
+            await Renderer.Update(NewHeadPosition);
 
             if (WillEat)
             {
-                Length.Value++;
+                await Length.SetValue(Length.Value + 1);
                 PlaceFood();
             }
         }
         
         
-        protected override void Initialize()
+        protected override async Task Initialize()
         {
             PlaceSnake(StartLength);
-            Renderer.Initialize(SessionContext);
+            await Renderer.Initialize();
             PlaceFood();
         }
 
-        protected override void OnGameOver()
+        protected override Task OnGameOver()
         {
             Renderer.ShowGameOver();
-        }
-        
-        
-        protected override int GetResumeDelay()
-        {
-            return Config.Delay.ResumeDelay;
+            return Task.CompletedTask;
         }
         
 
-        protected override void HandleKey(ConsoleKeyInfo KeyInfo)
+        protected override Task HandleKey(ConsoleKeyInfo KeyInfo)
         {
             switch (Config.Keymap.GetAction(KeyInfo.Key))
             {
@@ -154,9 +149,10 @@ namespace Consolio.Snake
                     Execute(Pause);
                     break;
             }
+            return Task.CompletedTask;
         }
 
-        protected override void HandleKeyPaused(ConsoleKeyInfo KeyInfo)
+        protected override Task HandleKeyPaused(ConsoleKeyInfo KeyInfo)
         {
             switch (Config.Keymap.GetPauseAction(KeyInfo.Key))
             {
@@ -168,6 +164,7 @@ namespace Consolio.Snake
                     Exit();
                     break;
             }
+            return Task.CompletedTask;
         }
 
 

@@ -1,7 +1,11 @@
 namespace Consolio.Tetromino
 {
-    public sealed class Tetromino : Game
+    public sealed class Tetromino : DynamicGame
     {
+        #region Constants
+        private const int MaxLevel = 20;
+        #endregion
+
         #region Data
         private readonly Config   Config;
         private readonly Field    Field;
@@ -19,8 +23,8 @@ namespace Consolio.Tetromino
 
         private readonly int[] PlacedBlocks = new int[7];
 
-        internal event Action<int, int>?     OnBlockPlaced;
-        internal event Action<Queue<Block>>? NextBlocksChanged;
+        internal readonly AsyncEvent<int, int>     OnBlockPlaced = new();
+        internal readonly AsyncEvent<Queue<Block>> NextBlocksChanged = new();
 
         private readonly Vector2Int StartBlockPosition;
 
@@ -32,20 +36,20 @@ namespace Consolio.Tetromino
         #endregion
 
         #region Constructors
-        public Tetromino()
+        public Tetromino(Session Base) : base(Base)
         {
             Config   = ConfigLoader.Load("Tetromino", Config.Default);
             Field    = new Field(Config.FieldSize);
             Renderer = new Renderer(this, Field, Config);
-            
+
             BlockRandomizer    = GetRandomizer(Config.RandomizerKind, Config.Theme.Colors.Length);
             StartBlockPosition = GetStartBlockPosition(Config.FieldSize);
 
             NextBlocks = new Queue<Block>(Config.BlockQueue);
 
-            CurrentBlock.Changed += UpdateShadow;
-            Lines.Changed        += UpdateLevel;
-            Level.Changed        += UpdateDelay;
+            CurrentBlock.Changed.Subscribe(UpdateShadow);
+            Lines.Changed.Subscribe(UpdateLevel);
+            Level.Changed.Subscribe(UpdateDelay);
         }
         #endregion
 
@@ -54,8 +58,8 @@ namespace Consolio.Tetromino
         {
             return Delay;
         }
-        
-        public override void Tick()
+
+        public override async Task Tick()
         {
             var Block       = CurrentBlock.Value;
             var NewPosition = Block.Position;
@@ -63,42 +67,36 @@ namespace Consolio.Tetromino
 
             if (Field.Overlaps(NewPosition, Block.Block))
             {
-                PlaceBlock(Block);
+                await PlaceBlock(Block);
             }
             else
             {
-                CurrentBlock.Value = new PlacedBlock(NewPosition, Block.Block);
+                await CurrentBlock.SetValue(new PlacedBlock(NewPosition, Block.Block));
             }
         }
-        
-        
-        protected override void Initialize()
+
+
+        protected override async Task Initialize()
         {
-            CurrentBlock.Value = new PlacedBlock(StartBlockPosition, BlockRandomizer.Next());
+            await CurrentBlock.SetValue(new PlacedBlock(StartBlockPosition, BlockRandomizer.Next()));
             FillBlockQueue();
-            
-            Renderer.Initialize(SessionContext);
+
+            await Renderer.Initialize();
 
             Delay = Config.Delay.StartDelay;
 
-            Score.Value = 0;
-            Lines.Value = 0;
-            Level.Value = 0;
+            await Score.SetValue(0);
+            await Lines.SetValue(0);
+            await Level.SetValue(0);
         }
 
-        protected override void OnGameOver()
+        protected override async Task OnExit()
         {
-            Renderer.ShowGameOver();
-        }
-
-        
-        protected override int GetResumeDelay()
-        {
-            return Config.Delay.ResumeDelay;
+            await Renderer.ShowGameOver();
         }
 
 
-        protected override void HandleKey(ConsoleKeyInfo KeyInfo)
+        protected override Task HandleKey(ConsoleKeyInfo KeyInfo)
         {
             switch (Config.Keymap.GetAction(KeyInfo.Key))
             {
@@ -126,9 +124,10 @@ namespace Consolio.Tetromino
                     Execute(Pause);
                     break;
             }
+            return Task.CompletedTask;
         }
 
-        protected override void HandleKeyPaused(ConsoleKeyInfo KeyInfo)
+        protected override Task HandleKeyPaused(ConsoleKeyInfo KeyInfo)
         {
             switch (Config.Keymap.GetPauseAction(KeyInfo.Key))
             {
@@ -137,12 +136,13 @@ namespace Consolio.Tetromino
                     break;
 
                 case TetrominoPauseAction.Exit:
-                    Execute(Exit);
+                    Exit();
                     break;
             }
+            return Task.CompletedTask;
         }
-        
-        
+
+
         protected override IRenderer GetRenderer()
         {
             return Renderer;
@@ -150,59 +150,59 @@ namespace Consolio.Tetromino
         #endregion
 
         #region Movement
-        private void MoveLeft()
+        private async Task MoveLeft()
         {
-            Move(-1);
+            await Move(-1);
         }
 
-        private void MoveRight()
+        private async Task MoveRight()
         {
-            Move(1);
+            await Move(1);
         }
 
-        private void PushLeft()
+        private async Task PushLeft()
         {
             var Block       = CurrentBlock.Value;
             var NewPosition = GetSlidingPosition(Block, Vector2Int.Left);
 
             if (Block.Position != NewPosition)
             {
-                CurrentBlock.Value = new PlacedBlock(NewPosition, Block.Block);
+                await CurrentBlock.SetValue(new PlacedBlock(NewPosition, Block.Block));
             }
         }
 
-        private void PushRight()
+        private async Task PushRight()
         {
             var Block       = CurrentBlock.Value;
             var NewPosition = GetSlidingPosition(Block, Vector2Int.Right);
 
             if (Block.Position != NewPosition)
             {
-                CurrentBlock.Value = new PlacedBlock(NewPosition, Block.Block);
+                await CurrentBlock.SetValue(new PlacedBlock(NewPosition, Block.Block));
             }
         }
-        
-        private void RotateLeft()
+
+        private async Task RotateLeft()
         {
             var Block   = CurrentBlock.Value;
             var Rotated = Block.Block.RotateLeft();
             if (!Field.Overlaps(Block.Position, Rotated))
             {
-                CurrentBlock.Value = new PlacedBlock(Block.Position, Rotated);
+                await CurrentBlock.SetValue(new PlacedBlock(Block.Position, Rotated));
             }
         }
 
-        private void RotateRight()
+        private async Task RotateRight()
         {
             var Block   = CurrentBlock.Value;
             var Rotated = Block.Block.RotateRight();
             if (!Field.Overlaps(Block.Position, Rotated))
             {
-                CurrentBlock.Value = new PlacedBlock(Block.Position, Rotated);
+                await CurrentBlock.SetValue(new PlacedBlock(Block.Position, Rotated));
             }
         }
 
-        private void HardDrop()
+        private async Task HardDrop()
         {
             var Block = CurrentBlock.Value;
 
@@ -212,25 +212,33 @@ namespace Consolio.Tetromino
             }
 
             var Final = new PlacedBlock(Shadow.Value.Position, Block.Block);
-            CurrentBlock.Value = Final;
-            PlaceBlock(Final);
+            await CurrentBlock.SetValue(Final);
+            await PlaceBlock(Final);
         }
         #endregion
 
         #region Update
-        private void UpdateLevel(int OldLines, int NewLines)
+        private async Task UpdateLevel(int OldLines, int NewLines)
         {
             var Current = Level.Value;
             var Target  = Math.Min(20, NewLines / 10);
 
+            if (Target >= MaxLevel)
+            {
+                return;
+            }
+
             if (Target != Current)
             {
-                Level.Value = Target;
+                await Level.SetValue(Target);
+            }
+        }
 
-                if (Target >= 20)
-                {
-                    Lines.Changed -= UpdateLevel;
-                }
+        private async Task UpdateShadow(PlacedBlock Old, PlacedBlock New)
+        {
+            if (Old.Block != New.Block || Old.Position.X != New.Position.X)
+            {
+                await Shadow.SetValue(new PlacedBlock(GetShadowPosition(New), new Block(New.Block.Index, 1, New.Block.Id)));
             }
         }
 
@@ -239,18 +247,10 @@ namespace Consolio.Tetromino
             var DelayConfig = Config.Delay;
             Delay = (int)float.Lerp(DelayConfig.StartDelay, DelayConfig.MinDelay, NewLevel / 20f);
         }
-
-        private void UpdateShadow(PlacedBlock Old, PlacedBlock New)
-        {
-            if (Old.Block != New.Block || Old.Position.X != New.Position.X)
-            {
-                Shadow.Value = new PlacedBlock(GetShadowPosition(New), new Block(New.Block.Index, 1, New.Block.Id));
-            }
-        }
         #endregion
 
         #region LineClearing
-        private void RemoveFullLines(Vector2Int BlockPosition, Block Block)
+        private async Task RemoveFullLines(Vector2Int BlockPosition, Block Block)
         {
             var Cleared = Block.EnumerateUniqueYs(BlockPosition)
                                .Where(Field.IsFullLine)
@@ -263,8 +263,7 @@ namespace Consolio.Tetromino
                 return;
             }
 
-            Lines.Value += ClearedCount;
-            Score.Value += ClearedCount switch
+            var NewScore = ClearedCount switch
             {
                 1 => 100,
                 2 => 300,
@@ -273,11 +272,14 @@ namespace Consolio.Tetromino
                 _ => 0
             };
 
+            await Lines.SetValue(ClearedCount);
+            await Score.SetValue(NewScore);
+
             Cleared.Sort();
 
             RemoveLines(Cleared);
 
-            Renderer.UpdateLinesAbove(Cleared[0]);
+            await Renderer.UpdateLinesAbove(Cleared[0]);
         }
 
         private void RemoveLines(List<int> Lines)
@@ -309,7 +311,7 @@ namespace Consolio.Tetromino
         #endregion
 
         #region HelpMethods
-        private void Move(int Offset)
+        private async Task Move(int Offset)
         {
             var Block       = CurrentBlock.Value;
             var NewPosition = Block.Position;
@@ -317,36 +319,37 @@ namespace Consolio.Tetromino
 
             if (!Field.Overlaps(NewPosition, Block.Block))
             {
-                CurrentBlock.Value = new PlacedBlock(NewPosition, Block.Block);
+                await CurrentBlock.SetValue(new PlacedBlock(NewPosition, Block.Block));
             }
         }
-        
-        private void PlaceBlock(PlacedBlock Block)
+
+        private async Task PlaceBlock(PlacedBlock Block)
         {
             if (!Field.Add(Block.Position, Block.Block))
             {
-                GameOver();
+                await GameOver();
                 return;
             }
 
-            RemoveFullLines(Block.Position, Block.Block);
-            ChangeBlock();
+            await RemoveFullLines(Block.Position, Block.Block);
+            await ChangeBlock();
 
             var BlockIndex = Block.Block.Index >> 4;
             var Count      = PlacedBlocks[BlockIndex] + 1;
             PlacedBlocks[BlockIndex] = Count;
-            OnBlockPlaced?.Invoke(BlockIndex, Count);
+            await OnBlockPlaced.Invoke(BlockIndex, Count);
         }
-        
-        
-        private void ChangeBlock()
+
+
+        private async Task ChangeBlock()
         {
             var NextBlock = NextBlocks.Dequeue();
             NextBlocks.Enqueue(BlockRandomizer.Next());
-            CurrentBlock.Value = new PlacedBlock(StartBlockPosition, NextBlock);
-            NextBlocksChanged?.Invoke(NextBlocks);
+            
+            await CurrentBlock.SetValue(new PlacedBlock(StartBlockPosition, NextBlock));
+            await NextBlocksChanged.Invoke(NextBlocks);
         }
-        
+
         private void FillBlockQueue()
         {
             var Queue      = NextBlocks;
@@ -357,7 +360,7 @@ namespace Consolio.Tetromino
                 Queue.Enqueue(Randomizer.Next());
             }
         }
-        
+
 
         private Vector2Int GetShadowPosition(PlacedBlock Block)
         {
@@ -384,7 +387,7 @@ namespace Consolio.Tetromino
             return Position;
         }
 
-        
+
         private static Vector2Int GetStartBlockPosition(Vector2Int FieldSize)
         {
             return new Vector2Int((FieldSize.X >> 1) - 1, FieldSize.Y + 2);

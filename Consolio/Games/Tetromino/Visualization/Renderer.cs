@@ -15,18 +15,12 @@ namespace Consolio.Tetromino
 
         private readonly string BlockView;
         private readonly string EmptyView;
-        
-        private SessionContext Context;
-
-        public Vector2Int MinScreenSize => Anchors.MinScreenSize;
 
 
         public Renderer(Tetromino Tetromino, Field Field, Config Config)
         {
             this.Tetromino = Tetromino;
             this.Field     = Field;
-            
-            Context = null!;
 
             Keymap = Config.Keymap;
             Theme  = Config.Theme;
@@ -41,36 +35,24 @@ namespace Consolio.Tetromino
         }
 
 
-        public void Initialize(SessionContext Context)
+        public async Task Initialize()
         {
-            this.Context = Context;
-            
-            Tetromino.PausedChanged += Context.Check;
-            Tetromino.Score.Changed += Context.Check;
-            Tetromino.Lines.Changed += Context.Check;
-            Tetromino.Level.Changed += Context.Check;
+            Tetromino.PausedChanged.Subscribe(UpdatePaused);
+            Tetromino.Score.Changed.Subscribe(UpdateScore);
+            Tetromino.Lines.Changed.Subscribe(UpdateLines);
+            Tetromino.Level.Changed.Subscribe(UpdateLevel);
 
-            Tetromino.CurrentBlock.Changed += Context.Check;
-            Tetromino.Shadow.Changed       += Context.Check;
-            Tetromino.OnBlockPlaced        += Context.Check;
-            Tetromino.NextBlocksChanged    += Context.Check;
+            Tetromino.CurrentBlock.Changed.Subscribe(UpdateBlock);
+            Tetromino.Shadow.Changed.Subscribe(UpdateBlock);
+            Tetromino.OnBlockPlaced.Subscribe(UpdateBlockCount);
+            Tetromino.NextBlocksChanged.Subscribe(UpdateNextBlocks);
 
-            Tetromino.PausedChanged += UpdatePaused;
-            Tetromino.Score.Changed += UpdateScore;
-            Tetromino.Lines.Changed += UpdateLines;
-            Tetromino.Level.Changed += UpdateLevel;
-
-            Tetromino.CurrentBlock.Changed += UpdateBlock;
-            Tetromino.Shadow.Changed       += UpdateBlock;
-            Tetromino.OnBlockPlaced        += UpdateBlockCount;
-            Tetromino.NextBlocksChanged    += UpdateNextBlocks;
-
-            Context.Update();
+            await UpdateScreen();
         }
 
-        public void UpdateLinesAbove(int Line)
+        public async Task UpdateLinesAbove(int Line)
         {
-            Context.Check();
+            await CheckScreen();
 
             var Field   = this.Field;
             var Palette = this.Palette;
@@ -118,34 +100,41 @@ namespace Consolio.Tetromino
             Console.Out.Write(Builder);
         }
 
-        public void ShowGameOver()
+        public async Task ShowGameOver()
         {
-            DrawOverlay("GAME OVER");
+            await DrawOverlay("GAME OVER");
         }
 
 
-        public void OnScreenSizeChanged(int Width, int Height)
+        public Vector2Int GetMinScreenSize()
         {
-            Anchors.Update(Width, Height);
+            return Anchors.MinScreenSize;
+        }
+
+        public async Task OnScreenSizeChanged(Vector2Int ScreenSize)
+        {
+            Anchors.Update(ScreenSize);
             Console.Clear();
-            DrawUI();
+            await DrawUI();
         }
 
 
-        private void UpdateBlocks()
+        private async Task UpdateBlocks()
         {
-            UpdateBlock(Tetromino.CurrentBlock);
-            UpdateBlock(Tetromino.Shadow);
+            await UpdateBlock(Tetromino.CurrentBlock);
+            await UpdateBlock(Tetromino.Shadow);
         }
 
-        private void UpdateBlock(Observable<PlacedBlock> Block)
+        private async Task UpdateBlock(Observable<PlacedBlock> Block)
         {
             var Value = Block.Value;
-            UpdateBlock(Value, Value);
+            await UpdateBlock(Value, Value);
         }
 
-        private void UpdateBlock(PlacedBlock Old, PlacedBlock New)
+        private async Task UpdateBlock(PlacedBlock Old, PlacedBlock New)
         {
+            await CheckScreen();
+            
             if (New.Block.Id == Old.Block.Id)
             {
                 RemoveBlock(Old);
@@ -153,8 +142,10 @@ namespace Consolio.Tetromino
             DrawBlock(New);
         }
 
-        private void UpdateNextBlocks(Queue<Block> Queue)
+        private async Task UpdateNextBlocks(Queue<Block> Queue)
         {
+            await CheckScreen();
+            
             var Builder = new StringBuilder(128);
 
             var Start = Anchors.NextBlocksContent;
@@ -198,23 +189,25 @@ namespace Consolio.Tetromino
         }
 
 
-        private void UpdateScore(int Old, int New)
+        private async Task UpdateScore(int Old, int New)
         {
-            UpdateIndicator(Anchors.ScorePosition, New);
+            await UpdateIndicator(Anchors.ScorePosition, New);
         }
 
-        private void UpdateLines(int Old, int New)
+        private async Task UpdateLines(int Old, int New)
         {
-            UpdateIndicator(Anchors.LinesPosition, New);
+            await UpdateIndicator(Anchors.LinesPosition, New);
         }
 
-        private void UpdateLevel(int Old, int New)
+        private async Task UpdateLevel(int Old, int New)
         {
-            UpdateIndicator(Anchors.LevelPosition, New);
+            await UpdateIndicator(Anchors.LevelPosition, New);
         }
 
-        private void UpdateIndicator(Vector2Int Position, int Value)
+        private async Task UpdateIndicator(Vector2Int Position, int Value)
         {
+            await CheckScreen();
+            
             var Builder = new StringBuilder(64);
             var String  = Value.ToString();
 
@@ -222,35 +215,39 @@ namespace Consolio.Tetromino
                    .Append(String, Theme.IndicatorColor)
                    .ResetColor();
 
-            Console.Out.Write(Builder);
+            await Console.Out.WriteAsync(Builder);
         }
 
 
-        private void UpdateBlockCount(int Index, int Count)
+        private async Task UpdateBlockCount(int Index, int Count)
         {
+            await CheckScreen();
+            
             var String   = Count.ToString();
             var Position = Anchors.BlockStatisticContent + new Vector2Int(-String.Length, Index * 2 + 1);
             var Builder  = new StringBuilder(64);
 
             Builder.SetCursorPosition(Position).SetColor(Theme.IndicatorColor).Append(String).ResetColor();
-            Console.Out.Write(Builder);
+            await Console.Out.WriteAsync(Builder);
         }
 
-        private void UpdatePaused(bool New)
+        private async Task UpdatePaused(bool New)
         {
             if (New)
             {
-                DrawOverlay("PAUSE");
+                await DrawOverlay("PAUSE");
             }
             else
             {
-                HideOverlay();
+                await HideOverlay();
             }
         }
 
 
-        private void DrawOverlay(string Text)
+        private async Task DrawOverlay(string Text)
         {
+            await CheckScreen();
+            
             var Builder = new StringBuilder(256);
 
             var Border  = Theme.BorderStyle;
@@ -291,8 +288,10 @@ namespace Consolio.Tetromino
             Console.Out.Write(Builder);
         }
 
-        private void HideOverlay()
+        private async Task HideOverlay()
         {
+            await CheckScreen();
+            
             var Builder = new StringBuilder(256);
 
             var Border  = Theme.BorderStyle;
@@ -350,13 +349,13 @@ namespace Consolio.Tetromino
             DrawRow(StartLine - 2, Y + 2);
 
             Builder.ResetColor();
-            Console.Out.Write(Builder);
+            await Console.Out.WriteAsync(Builder);
 
-            UpdateBlocks();
+            await UpdateBlocks();
         }
 
 
-        private void DrawUI()
+        private async Task DrawUI()
         {
             var Anchors     = this.Anchors;
             var BorderStyle = this.BorderStyle;
@@ -367,35 +366,35 @@ namespace Consolio.Tetromino
 
             //Field
             UIHelper.DrawBorder(Anchors.FieldStart, Anchors.FieldSize, BorderStyle);
-            UpdateLinesAbove(0);
+            await UpdateLinesAbove(0);
 
             //Statistics
             UIHelper.DrawBorder(Anchors.StatisticStart, Anchors.StatisticSize, BorderStyle);
-            DrawStatisticUI();
+            await DrawStatisticUI();
 
             //BlockStatistic
             UIHelper.DrawBorder(Anchors.BlockStatisticStart, Anchors.BlockStatisticSize, BorderStyle);
-            DrawBlockStatisticUI();
+            await DrawBlockStatisticUI();
 
             //NextBlocks
             UIHelper.DrawBorder(Anchors.NextBlocksStart, Anchors.NextBlocksSize, BorderStyle);
-            DrawNextBlocksUI();
+            await DrawNextBlocksUI();
 
             //Keymap
             UIHelper.DrawBorder(Anchors.KeymapStart, Anchors.KeymapSize, BorderStyle);
-            DrawKeymap();
+            await DrawKeymap();
 
             if (Tetromino.Paused)
             {
-                UpdatePaused(true);
+                await UpdatePaused(true);
             }
             else
             {
-                UpdateBlocks();
+                await UpdateBlocks();
             }
         }
 
-        private void DrawStatisticUI()
+        private async Task DrawStatisticUI()
         {
             var Theme   = this.Theme;
             var Builder = new StringBuilder(128);
@@ -420,10 +419,10 @@ namespace Consolio.Tetromino
             AppendIndicator("LEVEL: ", Theme.LevelColor, Tetromino.Level);
             Builder.ResetColor();
 
-            Console.Out.Write(Builder);
+            await Console.Out.WriteAsync(Builder);
         }
 
-        private void DrawBlockStatisticUI()
+        private async Task DrawBlockStatisticUI()
         {
             var Theme   = this.Theme;
             var Builder = new StringBuilder(512);
@@ -465,10 +464,10 @@ namespace Consolio.Tetromino
 
             Builder.ResetColor();
 
-            Console.Out.Write(Builder);
+            await Console.Out.WriteAsync(Builder);
         }
 
-        private void DrawNextBlocksUI()
+        private async Task DrawNextBlocksUI()
         {
             var Builder = new StringBuilder(256);
 
@@ -493,12 +492,12 @@ namespace Consolio.Tetromino
             }
 
             Builder.ResetColor();
-            Console.Out.Write(Builder);
+            await Console.Out.WriteAsync(Builder);
 
-            UpdateNextBlocks(Tetromino.NextBlocks);
+            await UpdateNextBlocks(Tetromino.NextBlocks);
         }
 
-        private void DrawKeymap()
+        private async Task DrawKeymap()
         {
             var Builder = new StringBuilder(128);
 
@@ -509,7 +508,7 @@ namespace Consolio.Tetromino
             Builder.DrawBorder(Anchors.KeymapStart, Anchors.KeymapSize, Theme.BorderStyle)
                    .DrawKeymap(Start, Size, View);
 
-            Console.Out.Write(Builder);
+            await Console.Out.WriteAsync(Builder);
         }
 
 
@@ -547,6 +546,19 @@ namespace Consolio.Tetromino
 
             Builder.ResetColor();
             Console.Out.Write(Builder);
+        }
+
+
+        
+        //TODO: Out methods
+        private Task CheckScreen()
+        {
+            return Task.CompletedTask;
+        }
+        
+        private async Task UpdateScreen()
+        {
+            await OnScreenSizeChanged(new Vector2Int(Console.WindowWidth, Console.WindowHeight));
         }
     }
 }

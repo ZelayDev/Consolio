@@ -14,8 +14,7 @@ namespace Consolio.Snake
         public Delay Delay { get; init; } = new()
         {
             StartDelay = 200,
-            MinDelay = 80,
-            ResumeDelay = 200
+            MinDelay = 80
         };
 
 

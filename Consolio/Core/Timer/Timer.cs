@@ -1,8 +1,9 @@
 namespace Consolio
 {
+    //TODO: Timer
     public sealed class Timer
     {
-        public Timer(ITickable Target)
+        public Timer(ITickable Target, ExecutableQueue ExecutableQueue)
         {
             
         }

@@ -4,7 +4,7 @@ namespace Consolio
 {
     public static class Program
     {
-        public static void Main()
+        public static async Task Main()
         {
             Console.OutputEncoding = Encoding.UTF8;
 
@@ -16,7 +16,7 @@ namespace Consolio
                 var Manager = new AppManager();
                 var Hub     = new Hub(Manager);
 
-                Manager.Push(Hub);
+                await Hub.Run();
             }
             catch (Exception E)
             {
@@ -26,13 +26,13 @@ namespace Consolio
 
                 Console.SetCursorPosition(0, 0);
 
-                Error.WriteLine(E.GetType().FullName);
-                Error.WriteLine(Separator);
-                Error.WriteLine(E.Source ?? "null");
-                Error.WriteLine(Separator);
-                Error.WriteLine(E.Message);
-                Error.WriteLine(Separator);
-                Error.WriteLine(E.StackTrace ?? "null");
+                await Error.WriteLineAsync(E.GetType().FullName);
+                await Error.WriteLineAsync(Separator);
+                await Error.WriteLineAsync(E.Source ?? "null");
+                await Error.WriteLineAsync(Separator);
+                await Error.WriteLineAsync(E.Message);
+                await Error.WriteLineAsync(Separator);
+                await Error.WriteLineAsync(E.StackTrace ?? "null");
             }
 
             Console.Write("\x1b[?1049l");

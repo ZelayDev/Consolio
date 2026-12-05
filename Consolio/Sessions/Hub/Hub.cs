@@ -1,5 +1,4 @@
 using System.Text;
-using Consolio.Tetromino;
 
 namespace Consolio
 {
@@ -10,8 +9,8 @@ namespace Consolio
 
         private static readonly GameFactory[] GameFactories =
         [
-            new("Tetromino", static () => new Tetromino.Tetromino()),
-            new("Snake", static () => new Snake.Snake())
+            new("Tetromino", static Manager => new Tetromino.Tetromino(Manager)),
+            new("Snake", static Manager => new Snake.Snake(Manager))
         ];
 
         private static readonly string[] HeaderLines =
@@ -28,42 +27,42 @@ namespace Consolio
         #endregion
 
         #region Fields
-        private readonly AppManager      AppManager;
         private readonly HubTheme        Theme;
         private readonly Observable<int> Selection;
 
-        private Vector2Int ScreenSize;
         private Vector2Int Start;
         #endregion
 
         #region Constructors
-        public Hub(AppManager AppManager)
+        public Hub(AppManager Manager) : base(Manager)
         {
-            this.AppManager = AppManager;
-            
-            Theme             =  LoadTheme();
-            Selection         =  new Observable<int>();
-            Selection.Changed += UpdateSelection;
+            Theme     = LoadTheme();
+            Selection = new Observable<int>();
+            Selection.Changed.Subscribe(UpdateSelection);
         }
         #endregion
 
         #region Session
-        public override Vector2Int MinScreenSize => new();//TODO
-        
-        public override void OnKeyDown(ConsoleKeyInfo KeyInfo)
+        protected override async Task OnEnter()
+        {
+            await UpdateScreen();
+        }
+
+
+        public override async Task OnKeyDown(ConsoleKeyInfo KeyInfo)
         {
             switch (KeyInfo.Key)
             {
-                case ConsoleKey.DownArrow:
-                    MoveSelectionDown();
+                case ConsoleKey.DownArrow or ConsoleKey.S:
+                    await MoveSelectionDown();
                     break;
 
-                case ConsoleKey.UpArrow:
-                    MoveSelectionUp();
+                case ConsoleKey.UpArrow or ConsoleKey.W:
+                    await MoveSelectionUp();
                     break;
 
-                case ConsoleKey.Enter:
-                    RunGame();
+                case ConsoleKey.Enter or ConsoleKey.Spacebar or ConsoleKey.RightArrow:
+                    await Run(GameFactories[Selection.Value].Factory(this));
                     break;
 
                 case ConsoleKey.Escape or ConsoleKey.Backspace or ConsoleKey.Q:
@@ -72,49 +71,49 @@ namespace Consolio
             }
         }
 
-        public override void OnScreenSizeChanged(int ScreenWidth, int ScreenHeight)
+        public override async Task OnScreenSizeChanged(Vector2Int ScreenSize)
         {
-            ScreenSize = new Vector2Int(ScreenWidth, ScreenHeight);
-            Console.Clear();
-            DrawMenu();
-        }
-        #endregion
-        
-        #region Interactive
-        private void RunGame()
-        {
-            GameFactories[Selection.Value].Factory().Run(new SessionContext(SessionContext));
+            await DrawMenu(ScreenSize);
         }
 
-        private void MoveSelectionDown()
+        public override Vector2Int GetMinScreenSize()
+        {
+            var Size = HeaderSize;
+            Size.Y += GameFactories.Length + 2;
+            //TODO: Check Y
+            return HeaderSize;
+        }
+        #endregion
+
+        #region Interactive
+        private async Task MoveSelectionDown()
         {
             var NewSelection = Selection.Value + 1;
             if (NewSelection >= GameFactories.Length)
             {
                 NewSelection = 0;
             }
-            Selection.Value = NewSelection;
+            await Selection.SetValue(NewSelection);
         }
 
-        private void MoveSelectionUp()
+        private async Task MoveSelectionUp()
         {
             var NewSelection = Selection.Value - 1;
             if (NewSelection < 0)
             {
                 NewSelection = GameFactories.Length - 1;
             }
-            Selection.Value = NewSelection;
+            await Selection.SetValue(NewSelection);
         }
         #endregion
 
         #region Visual
-        private void DrawMenu()
+        private async Task DrawMenu(Vector2Int ScreenSize)
         {
-            SessionContext.Check();
-
-            var Theme      = this.Theme;
-            var ScreenSize = this.ScreenSize;
-            var Builder    = new StringBuilder(512);
+            await CheckScreen();
+            
+            var Theme   = this.Theme;
+            var Builder = new StringBuilder(512);
 
             var SeparatorWidth = MenuSize.X + 2;
 
@@ -152,8 +151,36 @@ namespace Consolio
             DrawMenu(Builder, MenuStart.X, MenuStart.Y);
 
             Builder.ResetColor();
-            Console.Out.Write(Builder);
+            
+            Console.Clear();
+            await Console.Out.WriteAsync(Builder);
         }
+
+        private async Task UpdateSelection(int Old, int New)
+        {
+            await CheckScreen();
+
+            var Start = this.Start;
+
+            var Builder = new StringBuilder();
+
+            Builder.SetCursorPosition(Start.X, Start.Y + Old)
+                   .SetColor(Theme.NameColor)
+                   .Append("  ")
+                   .Append(GameFactories[Old].Name)
+                   .SetCursorX(Start.X + MenuSize.X)
+                   .Append("  ");
+
+            Builder.SetCursorPosition(Start.X, Start.Y + New)
+                   .SetColor(Theme.SelectedNameColor)
+                   .Append("< ")
+                   .Append(GameFactories[New].Name)
+                   .SetCursorX(Start.X + MenuSize.X)
+                   .Append(" >");
+
+            await Console.Out.WriteAsync(Builder);
+        }
+
 
         private void DrawMenu(StringBuilder Builder, int StartX, int StartY)
         {
@@ -195,32 +222,6 @@ namespace Consolio
                            .Append('\n');
                 }
             }
-        }
-
-        private void UpdateSelection(int Old, int New)
-        {
-            SessionContext.Check();
-
-            var Start = this.Start;
-            var Width = MenuSize.X;
-
-            var Builder = new StringBuilder();
-
-            Builder.SetCursorPosition(Start.X, Start.Y + Old)
-                   .SetColor(Theme.NameColor)
-                   .Append("  ")
-                   .Append(GameFactories[Old].Name)
-                   .SetCursorX(Start.X + MenuSize.X)
-                   .Append("  ");
-
-            Builder.SetCursorPosition(Start.X, Start.Y + New)
-                   .SetColor(Theme.SelectedNameColor)
-                   .Append("< ")
-                   .Append(GameFactories[New].Name)
-                   .SetCursorX(Start.X + MenuSize.X)
-                   .Append(" >");
-
-            Console.Out.Write(Builder);
         }
         #endregion
 

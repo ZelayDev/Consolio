@@ -4,6 +4,13 @@ namespace Consolio
 {
     public readonly struct BorderStyle
     {
+        public static readonly BorderStyle Default = new()
+        {
+            Style = BorderLine.SingleLine,
+            Color = new RGBColor(22, 148, 139)
+        };
+        
+        
         private const string DefaultPalette = "─│┌┐└┘├┤";
         
         [JsonIgnore] public string Palette { get; private init; }

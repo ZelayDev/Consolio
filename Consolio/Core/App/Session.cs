@@ -1,52 +1,113 @@
 namespace Consolio
 {
-    public abstract class Session : ISession
+    public abstract class Session : IRenderer
     {
-        protected SessionContext SessionContext { get; private set; }
-        
-        
-        public bool IsClosed { get; private set; }
+        private readonly AppManager AppManager;
+        private readonly TaskCompletionSource CompletionSource;
 
-        public abstract Vector2Int MinScreenSize { get; }
-        
-        public virtual bool AutoScreenUpdate => false;
+        public bool IsCompleted => CompletionSource.Task.IsCompleted;
 
 
-        public void Run(SessionContext Context)
+        protected Session(AppManager Manager)
         {
-            SessionContext = Context;
-            Run();
+            AppManager       = Manager;
+            CompletionSource = new TaskCompletionSource();
+        }
+
+        protected Session(Session Base) : this(Base.AppManager) { }
+
+        
+        public async Task Run()
+        {
+            if (CompletionSource.Task.IsCompleted)
+            {
+                return;
+            }
+
+            AppManager.Push(this);
+
+            await OnRun();
+            await OnEnter();
+            await CompletionSource.Task;
+            await OnExit();
+
+            AppManager.Pop();
         }
 
 
-        protected virtual void Run() { }
-
-
-        public virtual void OnEnter()
+        protected virtual Task OnRun()
         {
-            
+            return Task.CompletedTask;
         }
 
-        public virtual void OnLeave()
+        protected virtual Task OnEnter()
         {
-            
+            return Task.CompletedTask;
         }
 
-        public virtual void OnExit()
+        protected virtual Task OnLeave()
         {
-            IsClosed = true;
+            return Task.CompletedTask;
         }
 
-        
-        public virtual void OnKeyDown(ConsoleKeyInfo KeyInfo) { }
-        
-        public virtual void OnScreenSizeChanged(int ScreenWidth, int ScreenHeight) { }
+        protected virtual Task OnExit()
+        {
+            return Task.CompletedTask;
+        }
 
 
-        //TODO
+        public abstract Task OnKeyDown(ConsoleKeyInfo KeyInfo);
+
+        public abstract Task OnScreenSizeChanged(Vector2Int ScreenSize);
+
+        public abstract Vector2Int GetMinScreenSize();
+
+
+        protected async Task UpdateScreen()
+        {
+            await AppManager.UpdateScreenSize();
+        }
+
+        protected async Task CheckScreen()
+        {
+            await AppManager.CheckScreenSize();
+        }
+
+        protected async Task CheckScreen<T>(T Item1)
+        {
+            await CheckScreen();
+        }
+
+        protected async Task CheckScreen<T>(T Item1, T Item2)
+        {
+            await CheckScreen();
+        }
+
+        protected async Task Run(Session Session)
+        {
+            if (Session.IsCompleted)
+            {
+                return;
+            }
+
+            AppManager.Push(Session);
+
+            await OnLeave();
+            await Session.Run();
+            await OnEnter();
+
+            AppManager.Pop();
+        }
+
         protected void Exit()
         {
-            
+            CompletionSource.SetCanceled();
+        }
+
+        
+        protected RenderContext GetRenderContext()
+        {
+            return new RenderContext(this, AppManager);
         }
     }
 }

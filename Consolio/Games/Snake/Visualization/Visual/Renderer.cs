@@ -19,18 +19,11 @@ namespace Consolio.Snake
         private readonly string FoodColor;
         private readonly string ScoreColor;
 
-        private SessionContext Context;
-
-
-        public Vector2Int MinScreenSize => Anchors.MinScreenSize;
-
 
         public Renderer(Snake Snake, Field Field, Config Config)
         {
             this.Snake = Snake;
             this.Field = Field;
-
-            Context = null!;
 
             Theme  = Config.Theme;
             Keymap = Config.Keymap;
@@ -46,26 +39,30 @@ namespace Consolio.Snake
         }
 
 
-        public void Initialize(SessionContext Context)
+        public async Task Initialize()
         {
-            this.Context = Context;
-            
-            Context.Update();
-            Snake.Length.Changed += UpdateScore;
-            Snake.PausedChanged  += OnPausedChanged;
+            await UpdateScreen();
+            Snake.Length.Changed.Subscribe(UpdateScore);
+            Snake.PausedChanged.Subscribe(OnPausedChanged);
         }
 
-        public void OnScreenSizeChanged(int ScreenWidth, int ScreenHeight)
+        
+        public async Task OnScreenSizeChanged(Vector2Int ScreenSize)
         {
-            Anchors.Update(ScreenWidth, ScreenHeight);
+            Anchors.Update(ScreenSize);
             Console.Clear();
-            DrawUI();
+            await DrawUI();
+        }
+
+        public Vector2Int GetMinScreenSize()
+        {
+            return Anchors.MinScreenSize;
         }
 
 
-        public void Update(Vector2Int Position)
+        public async Task Update(Vector2Int Position)
         {
-            Context.Check();
+            await CheckScreen();
 
             var Cell  = Field[Position];
             var View  = Palette.GetPart(Cell);
@@ -81,14 +78,16 @@ namespace Consolio.Snake
             Console.Write($"{FoodColor}\x1b[{Point.Y + 1};{Point.X + 1}H{Theme.Food}\x1b[0m");
         }
 
-        public void ShowGameOver()
+        public Task ShowGameOver()
         {
-            
+            //TODO
+            return Task.CompletedTask;
         }
 
-        public void OnPausedChanged(bool Paused)
+        public Task OnPausedChanged(bool Paused)
         {
-            
+            //TODO
+            return Task.CompletedTask;
         }
 
 
@@ -104,8 +103,10 @@ namespace Consolio.Snake
         }
         
 
-        private void DrawUI()
+        private async Task DrawUI()
         {
+            await CheckScreen();
+            
             var Anchors = this.Anchors;
             var Theme   = this.Theme;
             var Builder = new StringBuilder(512);
@@ -119,7 +120,7 @@ namespace Consolio.Snake
             DrawField(Builder);
             DrawKeymap(Builder);
 
-            Console.Out.Write(Builder);
+            await Console.Out.WriteAsync(Builder);
         }
 
         private void DrawField(StringBuilder Builder)
@@ -180,6 +181,18 @@ namespace Consolio.Snake
             var Y = Start.Y + (Field.Height - 1 - Cell.Y);
 
             return new Vector2Int(X, Y);
+        }
+        
+        
+        //TODO: Out methods
+        private async Task CheckScreen()
+        {
+            
+        }
+        
+        private async Task UpdateScreen()
+        {
+            
         }
     }
 }
