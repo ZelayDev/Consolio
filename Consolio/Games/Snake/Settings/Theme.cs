@@ -36,13 +36,60 @@ namespace Consolio.Snake
         [
             ". ", "a ", "@ "
         ];
+        
+        //TODO: Remove tests
+        
+        // [
+        //     ". ", //none
+        //     "1 ", //
+        //     "2 ", //
+        //     "3 ", //
+        //     "4 ", //
+        //     "5 ", //head -> up
+        //     "6 ", //head -> down
+        //     "7 ", //head -> left
+        //     "8 ", //head -> right
+        //     "9 ", //down -> up
+        //     "10", //left -> up
+        //     "11", //up -> right
+        //     "12", //down -> left
+        //     "13", //right -> down
+        //     "14", //right -> left
+        // ];
+        // [
+        //     ". ", //none
+        //     "1 ",
+        //     "2 ",
+        //     "3 ",
+        //     "4 ",
+        //     "5 ", //head -> up
+        //     "6 ", //down -> up
+        //     "7 ", //---
+        //     "8 ", //down -> left
+        //     "9 ", //down -> right
+        //     "10", //head -> down
+        //     "11", //---
+        //     "12", //up -> down
+        //     "13", //up -> left
+        //     "14", //up -> right
+        //     "15", //head -> left
+        //     "16", //right -> up
+        //     "17", //right -> down
+        //     "18", //right -> left
+        //     "19", //---
+        //     "20", //head -> right
+        //     "21", //left -> up
+        //     "22", //left -> down
+        //     "23", //---
+        //     "24", //left -> right
+        // ];
 
         public int Offset { get; init; } = 1;
         
         public bool UseActionIcons { get; init; } = false;
 
 
-        [JsonIgnore] public int CellLength => Cells[0].Length; //TODO
+        [JsonIgnore] public int CellLength => Cells[0].Length;
 
 
         internal ISnakePalette GetPalette()
