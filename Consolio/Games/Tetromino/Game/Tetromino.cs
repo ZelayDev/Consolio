@@ -89,8 +89,8 @@ namespace Consolio.Tetromino
             await Lines.SetValue(0);
             await Level.SetValue(0);
         }
-
-        protected override async Task OnExit()
+        
+        protected override async Task OnGameOver()
         {
             await Renderer.ShowGameOver();
         }

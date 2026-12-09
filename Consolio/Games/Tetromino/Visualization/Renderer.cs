@@ -279,14 +279,14 @@ namespace Consolio.Tetromino
 
             Builder.NextLine(StartX)
                    .Append(' ', TextX - X - 1)
-                   .Append(Text, Theme.PauseColor)
+                   .Append(Text, Theme.OverlayColor)
                    .Append(' ', X + FieldSize.X - 1 - TextX - Text.Length)
                    .NextLine(X);
 
             DrawLine();
 
             Builder.ResetColor();
-            Console.Out.Write(Builder);
+            await Console.Out.WriteAsync(Builder);
         }
 
         private async Task HideOverlay()

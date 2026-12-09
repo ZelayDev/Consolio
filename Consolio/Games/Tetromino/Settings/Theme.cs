@@ -3,14 +3,14 @@ namespace Consolio.Tetromino
     public sealed class Theme
     {
         public static readonly Theme Default = new();
-        
+
         private string _Block = "[]";
         private string _Empty = "[]";
-        
+
 
         public RGBColor IndicatorColor { get; init; } = new(200, 200, 200);
         public RGBColor LeaderDots     { get; init; } = new(150, 150, 150);
-        public RGBColor PauseColor     { get; init; } = new(211, 235, 33);
+        public RGBColor OverlayColor   { get; init; } = new(211, 235, 33);
 
         public RGBColor ScoreColor { get; init; } = new(250, 80, 3);
         public RGBColor LinesColor { get; init; } = new(250, 230, 3);
@@ -33,10 +33,10 @@ namespace Consolio.Tetromino
 
         public ColorText QueuePlaceHolder { get; init; } = new()
         {
-            Text = "~~~~",
+            Text  = "~~~~",
             Color = new RGBColor(205, 247, 66)
         };
-        
+
         public RGBColor[] Colors
         {
             get;
@@ -74,7 +74,7 @@ namespace Consolio.Tetromino
             "▀█▄ ",
             "▄▄▄▄"
         ];
-        
+
         public string Block
         {
             get => _Block;
@@ -88,7 +88,7 @@ namespace Consolio.Tetromino
         }
 
         public bool UseActionIcons { get; init; } = true;
-        
+
 
         private static string[] CorrectBlocks(string[] Blocks)
         {
@@ -112,8 +112,8 @@ namespace Consolio.Tetromino
 
             return Blocks;
         }
-        
-        
+
+
         public Theme Correct()
         {
             if (_Block.Length != _Empty.Length)

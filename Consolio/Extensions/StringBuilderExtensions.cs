@@ -67,6 +67,21 @@ namespace Consolio
                 return Builder.SetColor(Color).Append(Char, Count);
             }
 
+            public StringBuilder AppendCentered(string Text, int TotalWidth)
+            {
+                if (Text.Length >= TotalWidth)
+                {
+                    return Builder.Append(Text);
+                }
+
+                var Left  = (TotalWidth - Text.Length) / 2;
+                var Right = TotalWidth - Text.Length - Left;
+
+                return Builder.Append(' ', Left)
+                              .Append(Text)
+                              .Append(' ', Right);
+            }
+
 
             public StringBuilder DrawBorder(Vector2Int Start, Vector2Int Size, BorderStyle Style)
             {
@@ -112,16 +127,16 @@ namespace Consolio
                 foreach (var Binds in Keymap.Keymap.GetBinds())
                 {
                     var Icon = Keymap.GetIcon(Binds);
-                    
-                    var Keys       = Binds.Keys;
-                    var MaxCount   = (TotalWidth - Icon.Length) / 2 - 1;
+
+                    var Keys     = Binds.Keys;
+                    var MaxCount = (TotalWidth - Icon.Length) / 2 - 1;
 
                     if (MaxCount <= 0)
                     {
                         Builder.Append('~', TotalWidth, new RGBColor(255, 0, 0)).NextLine(Start.X);
                         continue;
                     }
-                    
+
                     var Count      = Math.Min(MaxCount, Keys.Length);
                     var LeaderDots = TotalWidth - Icon.Length - Count * 2;
 

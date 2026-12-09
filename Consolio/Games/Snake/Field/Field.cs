@@ -2,7 +2,7 @@ namespace Consolio.Snake
 {
     internal sealed class Field
     {
-        public static readonly Vector2Int MinSize     = new(6, 6);
+        public static readonly Vector2Int MinSize     = new(11, 11);
         public static readonly Vector2Int DefaultSize = new(20, 20);
 
         private readonly Cell[,] Data;

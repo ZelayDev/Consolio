@@ -8,6 +8,7 @@ namespace Consolio
         public readonly AsyncEvent<bool> PausedChanged;
 
         private volatile bool _Paused;
+        private volatile bool _GameOver;
 
         public bool Paused => _Paused;
 
@@ -62,6 +63,12 @@ namespace Consolio
 
         public sealed override async Task OnKeyDown(ConsoleKeyInfo KeyInfo)
         {
+            if (_GameOver)
+            {
+                Exit();
+                return;
+            }
+            
             if (_Paused)
             {
                 await HandleKeyPaused(KeyInfo);
@@ -85,30 +92,31 @@ namespace Consolio
 
         protected async Task GameOver()
         {
+            _GameOver = true;
+            Timer.Stop();
             await OnGameOver();
-            Exit();
         }
 
         protected async Task Pause()
         {
-            if (_Paused)
+            if (_GameOver || _Paused)
             {
                 return;
             }
 
-            await SetPaused(true);
             Timer.Stop();
+            await SetPaused(true);
         }
 
         protected async Task Resume()
         {
-            if (!_Paused)
+            if (_GameOver || !_Paused)
             {
                 return;
             }
 
-            await SetPaused(false);
             Timer.Start();
+            await SetPaused(false);
         }
 
         protected void Execute(Action Action)

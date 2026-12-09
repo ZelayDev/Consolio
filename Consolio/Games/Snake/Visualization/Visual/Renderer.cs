@@ -78,16 +78,21 @@ namespace Consolio.Snake
             Console.Write($"{FoodColor}\x1b[{Point.Y + 1};{Point.X + 1}H{Theme.Food}\x1b[0m");
         }
 
-        public Task ShowGameOver()
+        public async Task ShowGameOver()
         {
-            //TODO
-            return Task.CompletedTask;
+            await DrawOverlay("GAME OVER");
         }
 
-        public Task OnPausedChanged(bool Paused)
+        public async Task OnPausedChanged(bool Paused)
         {
-            //TODO
-            return Task.CompletedTask;
+            if (Paused)
+            {
+                await DrawOverlay("PAUSE");
+            }
+            else
+            {
+                await HideOverlay();
+            }
         }
 
 
@@ -170,6 +175,41 @@ namespace Consolio.Snake
             
             Builder.DrawBorder(Anchors.KeymapStart, Anchors.KeymapSize, Theme.BorderStyle)
                    .DrawKeymap(Start, Size, View);
+        }
+
+
+        private async Task DrawOverlay(string Text)
+        {
+            var Anchors = this.Anchors;
+            var Builder = new StringBuilder();
+
+            Builder.DrawBorder(Anchors.OverlayStart, Anchors.OverlaySize, Theme.BorderStyle)
+                   .SetColor(Theme.OverlayColor)
+                   .AppendCentered(Text, Anchors.OverlaySize.X - 2);
+            
+            await Console.Out.WriteAsync(Builder);
+        }
+
+        private async Task HideOverlay()
+        {
+            var Anchors = this.Anchors;
+            var Builder = new StringBuilder();
+
+            var Start = Anchors.OverlayStart;
+            var Size = Anchors.OverlaySize;
+            
+            var CursorX = Start.X;
+            
+            Builder.SetCursorPosition(Start)
+                   .Append(' ', Size.X);
+
+            for (int y = 1; y < Size.X; y++)
+            {
+                Builder.NextLine(CursorX)
+                       .Append(' ', Size.X);
+            }
+            
+            await Console.Out.WriteAsync(Builder);
         }
 
 

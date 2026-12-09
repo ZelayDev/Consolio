@@ -115,10 +115,9 @@ namespace Consolio.Snake
             await Renderer.Initialize();
         }
 
-        protected override Task OnGameOver()
+        protected override async Task OnGameOver()
         {
-            Renderer.ShowGameOver();
-            return Task.CompletedTask;
+            await Renderer.ShowGameOver();
         }
         
 
