@@ -2,24 +2,28 @@ namespace Consolio
 {
     public abstract class Session : IRenderer
     {
-        private readonly AppManager AppManager;
-        private readonly TaskCompletionSource CompletionSource;
-
-        public bool IsCompleted => CompletionSource.Task.IsCompleted;
+        private readonly AppManager              AppManager;
+        private readonly TaskCompletionSource    CompletionSource;
+        private readonly CancellationTokenSource CancellationTokenSource;
 
         protected readonly RenderContext RenderContext;
+
+        protected CancellationToken CancellationToken => CancellationTokenSource.Token;
+
+        public bool IsCompleted => CompletionSource.Task.IsCompleted;
 
 
         protected Session(AppManager Manager)
         {
-            AppManager       = Manager;
-            CompletionSource = new TaskCompletionSource();
-            RenderContext    = new(this, AppManager);
+            AppManager              = Manager;
+            CompletionSource        = new TaskCompletionSource();
+            RenderContext           = new RenderContext(this, AppManager);
+            CancellationTokenSource = new CancellationTokenSource();
         }
 
         protected Session(Session Base) : this(Base.AppManager) { }
 
-        
+
         public async Task Run()
         {
             if (CompletionSource.Task.IsCompleted)
@@ -93,18 +97,15 @@ namespace Consolio
                 return;
             }
 
-            AppManager.Push(Session);
-
             await OnLeave();
             await Session.Run();
             await OnEnter();
-
-            AppManager.Pop();
         }
 
         protected void Exit()
         {
-            CompletionSource.SetCanceled();
+            CompletionSource.SetResult();
+            CancellationTokenSource.Cancel();
         }
     }
 }

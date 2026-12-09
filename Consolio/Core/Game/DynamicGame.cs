@@ -7,21 +7,14 @@ namespace Consolio
 
         public readonly AsyncEvent<bool> PausedChanged;
 
-        private bool _Paused;
+        private volatile bool _Paused;
 
         public bool Paused => _Paused;
 
 
-        protected DynamicGame(AppManager Manager) : base(Manager)
-        {
-            ExecutableQueue = new ExecutableQueue();
-            Timer           = new Timer(this, ExecutableQueue);
-            PausedChanged   = new AsyncEvent<bool>();
-        }
-
         protected DynamicGame(Session Base) : base(Base)
         {
-            ExecutableQueue = new ExecutableQueue();
+            ExecutableQueue = new ExecutableQueue(CancellationToken);
             Timer           = new Timer(this, ExecutableQueue);
             PausedChanged   = new AsyncEvent<bool>();
         }
@@ -98,24 +91,24 @@ namespace Consolio
 
         protected async Task Pause()
         {
-            if (Volatile.Read(ref _Paused))
+            if (_Paused)
             {
                 return;
             }
 
-            Volatile.Write(ref _Paused, true);
+            _Paused = true;
             await PausedChanged.Invoke(true);
             Timer.Stop();
         }
 
         protected async Task Resume()
         {
-            if (!Volatile.Read(ref _Paused))
+            if (!_Paused)
             {
                 return;
             }
 
-            Volatile.Write(ref _Paused, false);
+            _Paused= false;
             await PausedChanged.Invoke(false);
             Timer.Start();
         }

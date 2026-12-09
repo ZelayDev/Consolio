@@ -4,20 +4,23 @@ namespace Consolio
 {
     public sealed class ExecutableQueue
     {
-        private static readonly UnboundedChannelOptions Options = new UnboundedChannelOptions { SingleReader = true };
-        
+        private static readonly UnboundedChannelOptions Options = new() { SingleReader = true };
+
         private readonly Channel<AsyncAction> Actions;
         private readonly Channel<AsyncAction> PriorityActions;
 
+        private readonly CancellationToken CancellationToken;
+        
         private volatile bool _Running;
 
         public bool Running => _Running;
 
 
-        public ExecutableQueue()
+        public ExecutableQueue(CancellationToken Token)
         {
-            Actions = Channel.CreateUnbounded<AsyncAction>(Options);
-            PriorityActions = Channel.CreateUnbounded<AsyncAction>(Options);
+            Actions           = Channel.CreateUnbounded<AsyncAction>(Options);
+            PriorityActions   = Channel.CreateUnbounded<AsyncAction>(Options);
+            CancellationToken = Token;
         }
 
 
@@ -30,24 +33,33 @@ namespace Consolio
         {
             AddPriority(Action.ToAsync());
         }
-        
+
         public void Add(AsyncAction Action)
         {
             Actions.Writer.TryWrite(Action);
+            Task.Run(Run);
         }
 
         public void AddPriority(AsyncAction Action)
         {
             PriorityActions.Writer.TryWrite(Action);
+            Task.Run(Run);
         }
 
 
-        public async Task Run(CancellationToken Token)
+        private async Task Run()
         {
+            if (_Running)
+            {
+                return;
+            }
+            
             _Running = true;
 
             try
             {
+                var Token = CancellationToken;
+                
                 while (!Token.IsCancellationRequested)
                 {
                     while (PriorityActions.Reader.TryRead(out var PriorityAction))
@@ -69,7 +81,6 @@ namespace Consolio
             }
             catch (OperationCanceledException)
             {
-
             }
             finally
             {

@@ -6,8 +6,8 @@ namespace Consolio
 
         private Vector2Int MinScreenSize;
         private Vector2Int ScreenSize;
-        
-        
+
+
         public void Push(Session Session)
         {
             Sessions.Push(Session);
@@ -28,8 +28,8 @@ namespace Consolio
                 MinScreenSize = Session.GetMinScreenSize();
             }
         }
-        
-        
+
+
         public async Task UpdateScreenSize(Session Source)
         {
             if (Sessions.TryPeek(out var Session) && ReferenceEquals(Session, Source))
@@ -37,7 +37,7 @@ namespace Consolio
                 await UpdateScreenSize();
             }
         }
-        
+
         public async Task CheckScreenSize(Session Source)
         {
             if (Sessions.TryPeek(out var Session) && ReferenceEquals(Session, Source))
@@ -53,17 +53,12 @@ namespace Consolio
             {
                 return;
             }
-            
-            var MinSize = MinScreenSize;
-            var Size = GetScreenSize();
 
-            if (ScreenSize == Size)
-            {
-                return;
-            }
-            
+            var MinSize = MinScreenSize;
+            var Size    = GetScreenSize();
+
             ScreenSize = Size;
-            
+
             if (Size.X < MinSize.X || Size.Y < MinSize.Y)
             {
                 await new TooSmallScreen(this, MinSize).Run();
@@ -78,7 +73,7 @@ namespace Consolio
             {
                 return;
             }
-            
+
             var MinSize = MinScreenSize;
             var Size    = GetScreenSize();
 
@@ -86,7 +81,7 @@ namespace Consolio
             {
                 return;
             }
-            
+
             if (Size.X < MinSize.X || Size.Y < MinSize.Y)
             {
                 await new TooSmallScreen(this, MinSize).Run();
@@ -96,13 +91,15 @@ namespace Consolio
             {
                 ScreenSize = Size;
             }
-                
+
             await Session.OnScreenSizeChanged(ScreenSize);
         }
 
 
         private async Task ReadKeys()
         {
+            var Sessions = this.Sessions;
+
             while (Sessions.Count > 0)
             {
                 var KeyInfo = Console.ReadKey(true);

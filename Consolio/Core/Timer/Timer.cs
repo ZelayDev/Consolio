@@ -6,22 +6,19 @@ namespace Consolio
     {
         private readonly ITickable       Target;
         private readonly ExecutableQueue Queue;
+        private readonly Stopwatch       Stopwatch;
 
-        private readonly Stopwatch Stopwatch;
+        private volatile CancellationTokenSource? TokenSource;
 
-        private CancellationTokenSource? TokenSource;
-
-        private int RemainingDelay;
-        private int CurrentDelay;
+        private volatile int RemainingDelay = -1;
+        private volatile int CurrentDelay;
 
 
         public Timer(ITickable Target, ExecutableQueue Queue)
         {
             this.Target = Target;
             this.Queue  = Queue;
-
-            Stopwatch      = new Stopwatch();
-            RemainingDelay = -1;
+            Stopwatch   = new Stopwatch();
         }
 
 
@@ -32,25 +29,27 @@ namespace Consolio
                 return;
             }
 
-            TokenSource = new CancellationTokenSource();
-            var Token = TokenSource.Token;
+            var Source = new CancellationTokenSource();
+            TokenSource = Source;
 
-            Task.Run(() => RunLoopAsync(Token), Token);
+            _ = Task.Run(() => RunLoopAsync(Source.Token));
         }
 
         public void Stop()
         {
-            if (TokenSource is null)
+            var Source = TokenSource;
+            if (Source is null)
             {
                 return;
             }
 
-            Stopwatch.Stop();
-            TokenSource.Cancel();
-            TokenSource.Dispose();
             TokenSource = null;
 
+            Stopwatch.Stop();
             RemainingDelay = Math.Max(0, CurrentDelay - (int)Stopwatch.ElapsedMilliseconds);
+
+            Source.Cancel();
+            Source.Dispose();
         }
 
         public void Restart()
@@ -60,28 +59,31 @@ namespace Consolio
             Start();
         }
 
-        
+
         private async Task RunLoopAsync(CancellationToken Token)
         {
             try
             {
                 while (!Token.IsCancellationRequested)
                 {
+                    int Delay;
+
                     if (RemainingDelay >= 0)
                     {
-                        CurrentDelay   = RemainingDelay;
+                        Delay          = RemainingDelay;
                         RemainingDelay = -1;
                     }
                     else
                     {
-                        CurrentDelay = Target.GetTickDelay();
+                        Delay = Target.GetTickDelay();
                     }
 
+                    CurrentDelay = Delay;
                     Stopwatch.Restart();
 
-                    if (CurrentDelay > 0)
+                    if (Delay > 0)
                     {
-                        await Task.Delay(CurrentDelay, Token);
+                        await Task.Delay(Delay, Token);
                     }
 
                     if (!Token.IsCancellationRequested)

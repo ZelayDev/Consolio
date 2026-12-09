@@ -62,7 +62,7 @@ namespace Consolio
                     break;
 
                 case ConsoleKey.Enter or ConsoleKey.Spacebar or ConsoleKey.RightArrow:
-                    await Run(GameFactories[Selection.Value].Factory(this));
+                    _ = Task.Run(() => Run(GameFactories[Selection.Value].Factory(this)));
                     break;
 
                 case ConsoleKey.Escape or ConsoleKey.Backspace or ConsoleKey.Q:

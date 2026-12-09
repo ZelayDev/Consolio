@@ -25,14 +25,17 @@ namespace Consolio
                 var Error = Console.Error;
 
                 Console.SetCursorPosition(0, 0);
+                Console.Clear();
 
-                await Error.WriteLineAsync(E.GetType().FullName);
+                await Error.WriteLineAsync("Type:    " + E.GetType().FullName);
                 await Error.WriteLineAsync(Separator);
-                await Error.WriteLineAsync(E.Source ?? "null");
+                await Error.WriteLineAsync("Source:  " + E.Source);
                 await Error.WriteLineAsync(Separator);
-                await Error.WriteLineAsync(E.Message);
+                await Error.WriteLineAsync("Message: " + E.Message);
                 await Error.WriteLineAsync(Separator);
                 await Error.WriteLineAsync(E.StackTrace ?? "null");
+
+                Console.ReadKey(true);
             }
 
             Console.Write("\x1b[?1049l");
