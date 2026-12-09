@@ -16,6 +16,9 @@ namespace Consolio.Snake
 
         internal readonly Observable<int> Length = new(StartLength);
 
+        private readonly int BoostDelay;
+        private readonly int MaxBoostSteps;
+
         private Vector2Int HeadPosition;
         private Vector2Int TailPosition;
         private Vector2Int FoodPosition;
@@ -23,6 +26,7 @@ namespace Consolio.Snake
         private Direction LastDirection;
 
         private int Delay;
+        private int BoostSteps;
         #endregion
 
         #region Properties
@@ -37,14 +41,16 @@ namespace Consolio.Snake
             Field    = new Field(Config.FieldSize);
             Renderer = new Renderer(this, RenderContext, Field, Config);
             Random   = new Random();
+            Premoves = new Queue<Direction>(Config.PremoveBuffer);
 
-            Premoves      = new Queue<Direction>(Config.PremoveBuffer);
+            MaxBoostSteps = Config.BoostSteps;
+            BoostDelay    = Config.BoostDelay;
+            Delay         = Config.Delay.StartDelay;
+
             LastDirection = Direction.Right;
-
-            Delay = Config.Delay.StartDelay;
-
-            Length.Changed.Subscribe(OnLengthChanged);
             
+            Length.Changed.Subscribe(OnLengthChanged);
+
             PlaceSnake(StartLength);
             FoodPosition = GetRandomFoodPosition();
         }
@@ -53,16 +59,16 @@ namespace Consolio.Snake
         #region OverrideMethods
         public override int GetTickDelay()
         {
-            return Delay;
+            return BoostSteps > 0 ? BoostDelay : Delay;
         }
-        
+
         public override async Task Tick()
         {
             if (!Premoves.TryDequeue(out var Direction))
             {
                 Direction = LastDirection;
             }
-            
+
             var DirectionVector = new Vector2Int(Direction);
 
             var LastHeadPosition = HeadPosition;
@@ -107,9 +113,14 @@ namespace Consolio.Snake
                 await Length.SetValue(Length.Value + 1);
                 PlaceFood();
             }
+
+            if (BoostSteps > 0)
+            {
+                BoostSteps--;
+            }
         }
-        
-        
+
+
         protected override async Task Initialize()
         {
             await Renderer.Initialize();
@@ -119,7 +130,7 @@ namespace Consolio.Snake
         {
             await Renderer.ShowGameOver();
         }
-        
+
 
         protected override Task HandleKey(ConsoleKeyInfo KeyInfo)
         {
@@ -195,9 +206,9 @@ namespace Consolio.Snake
             Move(Direction.Left);
         }
 
-
         private void Accelerate()
         {
+            BoostSteps = MaxBoostSteps;
         }
         #endregion
 
@@ -215,9 +226,9 @@ namespace Consolio.Snake
             {
                 return;
             }
-            
+
             var LastDirection = Direction;
-            
+
             if (NewDirection != LastDirection && NewDirection != Opposite(LastDirection))
             {
                 Premoves.Enqueue(NewDirection);
@@ -253,11 +264,11 @@ namespace Consolio.Snake
             HeadPosition = new Vector2Int(X + Length, Y);
             TailPosition = new Vector2Int(X, Y);
         }
-        
+
         private void PlaceFood()
         {
             var Position = GetRandomFoodPosition();
-            
+
             Renderer.DrawFood(Position);
             FoodPosition = Position;
         }
@@ -278,7 +289,7 @@ namespace Consolio.Snake
 
             return Position;
         }
-        
+
         private static Direction Opposite(Direction Direction)
         {
             return Direction switch

@@ -14,8 +14,12 @@ namespace Consolio.Snake
         public Delay Delay { get; init; } = new()
         {
             StartDelay = 200,
-            MinDelay = 80
+            MinDelay = 90
         };
+
+        public int BoostDelay { get; init; } = 80;
+
+        public int BoostSteps { get; init; } = 5;
 
 
         public int InputBuffer
