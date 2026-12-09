@@ -96,8 +96,7 @@ namespace Consolio
                 return;
             }
 
-            _Paused = true;
-            await PausedChanged.Invoke(true);
+            await SetPaused(true);
             Timer.Stop();
         }
 
@@ -108,8 +107,7 @@ namespace Consolio
                 return;
             }
 
-            _Paused= false;
-            await PausedChanged.Invoke(false);
+            await SetPaused(false);
             Timer.Start();
         }
 
@@ -121,6 +119,14 @@ namespace Consolio
         protected void Execute(AsyncAction Action)
         {
             ExecutableQueue.Add(Action);
+        }
+
+
+        private async Task SetPaused(bool Paused)
+        {
+            SetAutoScreenCheck(Paused);
+            _Paused = Paused;
+            await PausedChanged.Invoke(Paused);
         }
     }
 }

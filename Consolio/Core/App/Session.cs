@@ -13,6 +13,9 @@ namespace Consolio
         public bool IsCompleted => CompletionSource.Task.IsCompleted;
 
 
+        public virtual bool AutoScreenCheck => false;
+        
+
         protected Session(AppManager Manager)
         {
             AppManager              = Manager;
@@ -102,6 +105,11 @@ namespace Consolio
             await OnEnter();
         }
 
+        protected void SetAutoScreenCheck(bool Value)
+        {
+            AppManager.SetAutoScreenCheck(this, Value);
+        }
+        
         protected void Exit()
         {
             CompletionSource.SetResult();

@@ -117,9 +117,11 @@ namespace Consolio.Snake
 
             DrawField(Builder);
             DrawKeymap(Builder);
-
+            
             Console.Clear();
             await Console.Out.WriteAsync(Builder);
+            
+            DrawFood(Snake.GetFoodPosition());
         }
 
         private void DrawField(StringBuilder Builder)

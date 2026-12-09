@@ -2,17 +2,27 @@ namespace Consolio
 {
     public sealed class AppManager
     {
-        private readonly Stack<Session> Sessions = new();
+        private const int IntervalMs = 100;
+        
+        private readonly Stack<Session> Sessions;
+        private readonly ScreenChecker  ScreenChecker;
 
         private Vector2Int MinScreenSize;
         private Vector2Int ScreenSize;
 
 
+        public AppManager()
+        {
+            Sessions      = new Stack<Session>();
+            ScreenChecker = new ScreenChecker(IntervalMs, this);
+        }
+
+
         public void Push(Session Session)
         {
             Sessions.Push(Session);
-            MinScreenSize = Session.GetMinScreenSize();
-
+            Apply(Session);
+            
             if (Sessions.Count == 1)
             {
                 Task.Run(ReadKeys);
@@ -25,8 +35,29 @@ namespace Consolio
 
             if (Sessions.TryPeek(out var Session))
             {
-                MinScreenSize = Session.GetMinScreenSize();
+                Apply(Session);
             }
+        }
+
+        
+        public void SetAutoScreenCheck(Session Session, bool Value)
+        {
+            if (IsActive(Session))
+            {
+                if (Value)
+                {
+                    ScreenChecker.Start();
+                }
+                else
+                {
+                    ScreenChecker.Stop();
+                }
+            }
+        }
+
+        public bool IsActive(Session Session)
+        {
+            return Sessions.TryPeek(out var Current) && ReferenceEquals(Current, Session);
         }
 
 
@@ -111,6 +142,20 @@ namespace Consolio
             }
         }
 
+
+        private void Apply(Session Session)
+        {
+            MinScreenSize = Session.GetMinScreenSize();
+            
+            if (Session.AutoScreenCheck)
+            {
+                ScreenChecker.Start();
+            }
+            else
+            {
+                ScreenChecker.Stop();
+            }
+        }
 
         private static Vector2Int GetScreenSize()
         {

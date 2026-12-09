@@ -44,6 +44,9 @@ namespace Consolio.Snake
             Delay = Config.Delay.StartDelay;
 
             Length.Changed.Subscribe(OnLengthChanged);
+            
+            PlaceSnake(StartLength);
+            FoodPosition = GetRandomFoodPosition();
         }
         #endregion
 
@@ -109,9 +112,7 @@ namespace Consolio.Snake
         
         protected override async Task Initialize()
         {
-            PlaceSnake(StartLength);
             await Renderer.Initialize();
-            PlaceFood();
         }
 
         protected override Task OnGameOver()
@@ -201,6 +202,13 @@ namespace Consolio.Snake
         }
         #endregion
 
+        #region PublicMethods
+        public Vector2Int GetFoodPosition()
+        {
+            return FoodPosition;
+        }
+        #endregion
+
         #region HelpMehods
         private void Move(Direction NewDirection)
         {
@@ -224,23 +232,6 @@ namespace Consolio.Snake
         }
 
 
-        private void PlaceFood()
-        {
-            var Field     = this.Field;
-            var Random    = this.Random;
-            var FieldSize = Field.Size;
-
-            Vector2Int Position;
-
-            do
-            {
-                Position = Random.NextVector2Int(FieldSize);
-            } while (!Field.IsEmpty(Position));
-
-            Renderer.DrawFood(Position);
-            FoodPosition = Position;
-        }
-
         private void PlaceSnake(int Length)
         {
             var Field = this.Field;
@@ -263,7 +254,32 @@ namespace Consolio.Snake
             HeadPosition = new Vector2Int(X + Length, Y);
             TailPosition = new Vector2Int(X, Y);
         }
+        
+        private void PlaceFood()
+        {
+            var Position = GetRandomFoodPosition();
+            
+            Renderer.DrawFood(Position);
+            FoodPosition = Position;
+        }
 
+
+        private Vector2Int GetRandomFoodPosition()
+        {
+            var Field     = this.Field;
+            var Random    = this.Random;
+            var FieldSize = Field.Size;
+
+            Vector2Int Position;
+
+            do
+            {
+                Position = Random.NextVector2Int(FieldSize);
+            } while (!Field.IsEmpty(Position));
+
+            return Position;
+        }
+        
         private static Direction Opposite(Direction Direction)
         {
             return Direction switch

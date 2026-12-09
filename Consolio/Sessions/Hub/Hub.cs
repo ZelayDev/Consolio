@@ -32,6 +32,10 @@ namespace Consolio
 
         private Vector2Int Start;
         #endregion
+        
+        #region Properties
+        public override bool AutoScreenCheck => true;
+        #endregion
 
         #region Constructors
         public Hub(AppManager Manager) : base(Manager)
