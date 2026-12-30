@@ -25,7 +25,7 @@ namespace Consolio.Sudoku
         private bool RecordHistory;
         private bool LogHistory;
 
-        private int lastSolveRound;
+        private int LastSolveRound;
         #endregion
 
         #region Constructors
@@ -68,14 +68,17 @@ namespace Consolio.Sudoku
             {
                 if (Puzzle[Position] > 0)
                 {
-                    var ValueIndex = Puzzle[Position] - 1;
-                    var valPos   = GetPossibilityIndex(ValueIndex, Position);
-                    var Value    = Puzzle[Position];
-                    if (Possibilities[valPos] != 0)
+                    var ValueIndex    = Puzzle[Position] - 1;
+                    var ValuePosition = GetPossibilityIndex(ValueIndex, Position);
+                    var Value         = Puzzle[Position];
+
+                    if (Possibilities[ValuePosition] != 0)
                     {
                         return false;
                     }
+
                     Mark(Position, Round, Value);
+
                     if (LogHistory || RecordHistory)
                     {
                         AddHistoryItem(new LogItem(Round, LogType.Given, Value, Position));
@@ -137,13 +140,7 @@ namespace Consolio.Sudoku
 
         private void ClearPuzzle()
         {
-            // Clear any existing puzzle
-            {
-                for (var i = 0; i < FieldSize; i++)
-                {
-                    Puzzle[i] = 0;
-                }
-            }
+            Array.Clear(Puzzle);
             Reset();
         }
 
@@ -159,8 +156,8 @@ namespace Consolio.Sudoku
                 Symmetry = GetRandomSymmetry();
             }
 
-            var RecHistory = RecordHistory;
-            var lHistory   = LogHistory;
+            var Record = RecordHistory;
+            var Log    = LogHistory;
 
             RecordHistory = false;
             LogHistory    = false;
@@ -186,23 +183,23 @@ namespace Consolio.Sudoku
                 var Position = RandomBoardArray[i];
                 if (Puzzle[Position] > 0)
                 {
-                    var Positionsym1 = -1;
-                    var Positionsym2 = -1;
-                    var Positionsym3 = -1;
+                    var Position1 = -1;
+                    var Position2 = -1;
+                    var Position3 = -1;
 
                     switch (Symmetry)
                     {
                         case Symmetry.Rotate90:
-                            Positionsym2 = RowColumnToCell(SectionSize - 1 - CellToColumn(Position), CellToRow(Position));
-                            Positionsym3 = RowColumnToCell(CellToColumn(Position), SectionSize - 1 - CellToRow(Position));
+                            Position2 = RowColumnToCell(SectionSize - 1 - CellToColumn(Position), CellToRow(Position));
+                            Position3 = RowColumnToCell(CellToColumn(Position), SectionSize - 1 - CellToRow(Position));
                         case Symmetry.Rotate180:
-                            Positionsym1 = RowColumnToCell(SectionSize - 1 - CellToRow(Position), SectionSize - 1 - CellToColumn(Position));
+                            Position1 = RowColumnToCell(SectionSize - 1 - CellToRow(Position), SectionSize - 1 - CellToColumn(Position));
                             break;
                         case Symmetry.Mirror:
-                            Positionsym1 = RowColumnToCell(CellToRow(Position), SectionSize - 1 - CellToColumn(Position));
+                            Position1 = RowColumnToCell(CellToRow(Position), SectionSize - 1 - CellToColumn(Position));
                             break;
                         case Symmetry.Flip:
-                            Positionsym1 = RowColumnToCell(SectionSize - 1 - CellToRow(Position), CellToColumn(Position));
+                            Position1 = RowColumnToCell(SectionSize - 1 - CellToRow(Position), CellToColumn(Position));
                             break;
                         case Symmetry.Random:
                             break;
@@ -210,46 +207,48 @@ namespace Consolio.Sudoku
                             break;
                     }
 
-                    var savedValue = Puzzle[Position];
+                    var SavedValue = Puzzle[Position];
                     Puzzle[Position] = 0;
 
-                    var savedSym1 = 0;
-                    if (Positionsym1 >= 0)
+                    var Saved1 = 0;
+                    if (Position1 >= 0)
                     {
-                        savedSym1            = Puzzle[Positionsym1];
-                        Puzzle[Positionsym1] = 0;
+                        Saved1            = Puzzle[Position1];
+                        Puzzle[Position1] = 0;
                     }
 
-                    var savedSym2 = 0;
-                    if (Positionsym2 >= 0)
+                    var Saved2 = 0;
+                    if (Position2 >= 0)
                     {
-                        savedSym2            = Puzzle[Positionsym2];
-                        Puzzle[Positionsym2] = 0;
+                        Saved2            = Puzzle[Position2];
+                        Puzzle[Position2] = 0;
                     }
 
-                    var savedSym3 = 0;
-                    if (Positionsym3 >= 0)
+                    var Saved3 = 0;
+                    if (Position3 >= 0)
                     {
-                        savedSym3            = Puzzle[Positionsym3];
-                        Puzzle[Positionsym3] = 0;
+                        Saved3            = Puzzle[Position3];
+                        Puzzle[Position3] = 0;
                     }
 
                     Reset();
 
+                    //TODO: Вынести if (PositionX >= 0 ...) { ... }
                     if (CountSolutions(2, true) > 1)
                     {
-                        Puzzle[Position] = savedValue;
-                        if (Positionsym1 >= 0 && savedSym1 != 0)
+                        Puzzle[Position] = SavedValue;
+
+                        if (Position1 >= 0 && Saved1 != 0)
                         {
-                            Puzzle[Positionsym1] = savedSym1;
+                            Puzzle[Position1] = Saved1;
                         }
-                        if (Positionsym2 >= 0 && savedSym2 != 0)
+                        if (Position2 >= 0 && Saved2 != 0)
                         {
-                            Puzzle[Positionsym2] = savedSym2;
+                            Puzzle[Position2] = Saved2;
                         }
-                        if (Positionsym3 >= 0 && savedSym3 != 0)
+                        if (Position3 >= 0 && Saved3 != 0)
                         {
-                            Puzzle[Positionsym3] = savedSym3;
+                            Puzzle[Position3] = Saved3;
                         }
                     }
                 }
@@ -257,21 +256,17 @@ namespace Consolio.Sudoku
 
             Reset();
 
-            RecordHistory = RecHistory;
-            LogHistory    = lHistory;
+            RecordHistory = Record;
+            LogHistory    = Log;
 
             return true;
         }
 
         private void RollbackNonGuesses()
         {
-            // Guesses are odd Rounds
-            // Non-guesses are even Rounds
+            for (var i = 2; i <= LastSolveRound; i += 2)
             {
-                for (var i = 2; i <= lastSolveRound; i += 2)
-                {
-                    RollbackRound(i);
-                }
+                RollbackRound(i);
             }
         }
 
@@ -301,7 +296,7 @@ namespace Consolio.Sudoku
 
         private bool Solve(int Round)
         {
-            lastSolveRound = Round;
+            LastSolveRound = Round;
 
             while (SingleSolveMove(Round))
             {
@@ -315,14 +310,15 @@ namespace Consolio.Sudoku
                 }
             }
 
-            var nextGuessRound = Round + 1;
-            var nextRound      = Round + 2;
-            for (var guessNumber = 0; Guess(nextGuessRound, guessNumber); guessNumber++)
+            var NextGuessRound = Round + 1;
+            var NextRound      = Round + 2;
+
+            for (var GuessNumber = 0; Guess(NextGuessRound, GuessNumber); GuessNumber++)
             {
-                if (IsImpossible() || !Solve(nextRound))
+                if (IsImpossible() || !Solve(NextRound))
                 {
-                    RollbackRound(nextRound);
-                    RollbackRound(nextGuessRound);
+                    RollbackRound(NextRound);
+                    RollbackRound(NextGuessRound);
                 }
                 else
                 {
@@ -359,19 +355,19 @@ namespace Consolio.Sudoku
 
         private int CountSolutions(bool LimitToTwo)
         {
-            var RecHistory = RecordHistory;
-            RecordHistory = false;
+            var Record = RecordHistory;
+            var Log    = LogHistory;
 
-            var lHistory = LogHistory;
-            LogHistory = false;
+            RecordHistory = false;
+            LogHistory    = false;
 
             Reset();
-            var solutionCount = CountSolutions(2, LimitToTwo);
+            var SolutionCount = CountSolutions(2, LimitToTwo);
 
-            RecordHistory = RecHistory;
-            LogHistory    = lHistory;
+            RecordHistory = Record;
+            LogHistory    = Log;
 
-            return solutionCount;
+            return SolutionCount;
         }
 
         private int CountSolutions(int Round, bool LimitToTwo)
@@ -390,19 +386,22 @@ namespace Consolio.Sudoku
                 }
             }
 
-            var solutions = 0;
-            var nextRound = Round + 1;
-            for (var guessNumber = 0; Guess(nextRound, guessNumber); guessNumber++)
+            var Solutions = 0;
+            var NextRound = Round + 1;
+
+            for (var GuessNumber = 0; Guess(NextRound, GuessNumber); GuessNumber++)
             {
-                solutions += CountSolutions(nextRound, LimitToTwo);
-                if (LimitToTwo && solutions >= 2)
+                Solutions += CountSolutions(NextRound, LimitToTwo);
+
+                if (LimitToTwo && Solutions >= 2)
                 {
                     RollbackRound(Round);
-                    return solutions;
+                    return Solutions;
                 }
             }
+
             RollbackRound(Round);
-            return solutions;
+            return Solutions;
         }
 
         private void RollbackRound(int Round)
@@ -411,23 +410,21 @@ namespace Consolio.Sudoku
             {
                 AddHistoryItem(new LogItem(Round, LogType.Rollback));
             }
+
+            for (var i = 0; i < FieldSize; i++)
             {
-                for (var i = 0; i < FieldSize; i++)
+                if (SolutionRound[i] == Round)
                 {
-                    if (SolutionRound[i] == Round)
-                    {
-                        SolutionRound[i] = 0;
-                        Solution[i]      = 0;
-                    }
+                    SolutionRound[i] = 0;
+                    Solution[i]      = 0;
                 }
             }
+
+            for (var i = 0; i < PossibilitySize; i++)
             {
-                for (var i = 0; i < PossibilitySize; i++)
+                if (Possibilities[i] == Round)
                 {
-                    if (Possibilities[i] == Round)
-                    {
-                        Possibilities[i] = 0;
-                    }
+                    Possibilities[i] = 0;
                 }
             }
 
@@ -439,15 +436,14 @@ namespace Consolio.Sudoku
 
         private bool IsSolved()
         {
+            for (var i = 0; i < FieldSize; i++)
             {
-                for (var i = 0; i < FieldSize; i++)
+                if (Solution[i] == 0)
                 {
-                    if (Solution[i] == 0)
-                    {
-                        return false;
-                    }
+                    return false;
                 }
             }
+
             return true;
         }
 
@@ -458,194 +454,164 @@ namespace Consolio.Sudoku
                 if (Solution[Position] == 0)
                 {
                     var Count = 0;
+
                     for (var ValueIndex = 0; ValueIndex < SectionSize; ValueIndex++)
                     {
-                        var valPos = GetPossibilityIndex(ValueIndex, Position);
-                        if (Possibilities[valPos] == 0)
+                        if (Possibilities[GetPossibilityIndex(ValueIndex, Position)] == 0)
                         {
                             Count++;
                         }
                     }
+
                     if (Count == 0)
                     {
                         return true;
                     }
                 }
             }
+
             return false;
         }
 
-        private int findPositionWithFewestPossibilities()
+        private int FindPositionWithFewestPossibilities()
         {
-            var minPossibilities = 10;
-            var bestPosition     = 0;
+            var MinPossibilities = 10;
+            var BestPosition     = 0;
+
+            for (var i = 0; i < FieldSize; i++)
             {
-                for (var i = 0; i < FieldSize; i++)
+                var Position = RandomBoardArray[i];
+
+                if (Solution[Position] == 0)
                 {
-                    var Position = RandomBoardArray[i];
-                    if (Solution[Position] == 0)
+                    var Count = 0;
+
+                    for (var ValueIndex = 0; ValueIndex < SectionSize; ValueIndex++)
                     {
-                        var Count = 0;
-                        for (var ValueIndex = 0; ValueIndex < SectionSize; ValueIndex++)
+                        if (Possibilities[GetPossibilityIndex(ValueIndex, Position)] == 0)
                         {
-                            var valPos = GetPossibilityIndex(ValueIndex, Position);
-                            if (Possibilities[valPos] == 0)
-                            {
-                                Count++;
-                            }
+                            Count++;
                         }
-                        if (Count < minPossibilities)
-                        {
-                            minPossibilities = Count;
-                            bestPosition     = Position;
-                        }
+                    }
+
+                    if (Count < MinPossibilities)
+                    {
+                        MinPossibilities = Count;
+                        BestPosition     = Position;
                     }
                 }
             }
-            return bestPosition;
+
+            return BestPosition;
         }
 
         private bool Guess(int Round, int GuessNumber)
         {
-            var localGuessCount = 0;
-            var Position        = findPositionWithFewestPossibilities();
+            var LocalGuessCount = 0;
+            var Position        = FindPositionWithFewestPossibilities();
+
+            for (var i = 0; i < SectionSize; i++)
             {
-                for (var i = 0; i < SectionSize; i++)
+                var ValueIndex    = RandomPossibilityArray[i];
+                var ValuePosition = GetPossibilityIndex(ValueIndex, Position);
+
+                if (Possibilities[ValuePosition] == 0)
                 {
-                    var ValueIndex = RandomPossibilityArray[i];
-                    var valPos   = GetPossibilityIndex(ValueIndex, Position);
-                    if (Possibilities[valPos] == 0)
+                    if (LocalGuessCount == GuessNumber)
                     {
-                        if (localGuessCount == GuessNumber)
+                        var Value = ValueIndex + 1;
+
+                        if (LogHistory || RecordHistory)
                         {
-                            var Value = ValueIndex + 1;
-                            if (LogHistory || RecordHistory)
-                            {
-                                AddHistoryItem(new LogItem(Round, LogType.Guess, Value, Position));
-                            }
-                            Mark(Position, Round, Value);
-                            return true;
+                            AddHistoryItem(new LogItem(Round, LogType.Guess, Value, Position));
                         }
-                        localGuessCount++;
+
+                        Mark(Position, Round, Value);
+                        return true;
                     }
+
+                    LocalGuessCount++;
                 }
             }
+
             return false;
         }
 
         private bool SingleSolveMove(int Round)
         {
-            if (onlyPossibilityForCell(Round))
-            {
-                return true;
-            }
-            if (onlyValueInSection(Round))
-            {
-                return true;
-            }
-            if (onlyValueInRow(Round))
-            {
-                return true;
-            }
-            if (onlyValueInColumn(Round))
-            {
-                return true;
-            }
-            if (handleNakedPairs(Round))
-            {
-                return true;
-            }
-            if (PointingRowReduction(Round))
-            {
-                return true;
-            }
-            if (PointingColumnReduction(Round))
-            {
-                return true;
-            }
-            if (RowBoxReduction(Round))
-            {
-                return true;
-            }
-            if (ColumnBoxReduction(Round))
-            {
-                return true;
-            }
-            if (hiddenPairInRow(Round))
-            {
-                return true;
-            }
-            if (hiddenPairInColumn(Round))
-            {
-                return true;
-            }
-            if (hiddenPairInSection(Round))
-            {
-                return true;
-            }
-            return false;
+            //TODO: Optimize
+            return OnlyPossibilityForCell(Round) || OnlyValueInSection(Round)
+                || OnlyValueInRow(Round) || OnlyValueInColumn(Round)
+                || HandleNakedPairs(Round) || PointingRowReduction(Round)
+                || PointingColumnReduction(Round) || RowBoxReduction(Round)
+                || ColumnBoxReduction(Round) || HiddenPairInRow(Round)
+                || HiddenPairInColumn(Round) || HiddenPairInSection(Round))
         }
 
         private bool ColumnBoxReduction(int Round)
         {
             for (var ValueIndex = 0; ValueIndex < SectionSize; ValueIndex++)
             {
-                for (var col = 0; col < SectionSize; col++)
+                for (var Column = 0; Column < SectionSize; Column++)
                 {
-                    var colStart = ColumnToFirstCell(col);
-                    var inOneBox = true;
-                    var colBox   = -1;
+                    var ColumnStart = ColumnToFirstCell(Column);
+                    var InOneBox    = true;
+                    var ColumnBox   = -1;
+
+                    for (var i = 0; i < GridSize; i++)
                     {
-                        for (var i = 0; i < GridSize; i++)
+                        for (var j = 0; j < GridSize; j++)
                         {
-                            for (var j = 0; j < GridSize; j++)
+                            var Row           = i * GridSize + j;
+                            var Position      = RowColumnToCell(Row, Column);
+                            var ValuePosition = GetPossibilityIndex(ValueIndex, Position);
+
+                            if (Possibilities[ValuePosition] == 0)
                             {
-                                var Row      = i * GridSize + j;
-                                var Position = RowColumnToCell(Row, col);
-                                var valPos   = GetPossibilityIndex(ValueIndex, Position);
-                                if (Possibilities[valPos] == 0)
+                                if (ColumnBox == -1 || ColumnBox == i)
                                 {
-                                    if (colBox == -1 || colBox == i)
-                                    {
-                                        colBox = i;
-                                    }
-                                    else
-                                    {
-                                        inOneBox = false;
-                                    }
+                                    ColumnBox = i;
+                                }
+                                else
+                                {
+                                    InOneBox = false;
                                 }
                             }
                         }
                     }
-                    if (inOneBox && colBox != -1)
+
+                    if (InOneBox && ColumnBox != -1)
                     {
-                        var doneSomething = false;
-                        var Row           = GridSize * colBox;
-                        var secStart      = CellToSectionStartCell(RowColumnToCell(Row, col));
-                        var secStartRow   = CellToRow(secStart);
-                        var secStartCol   = CellToColumn(secStart);
+                        var DoneSomething = false;
+                        var Row           = GridSize * ColumnBox;
+
+                        var SectionStart    = CellToSectionStartCell(RowColumnToCell(Row, Column));
+                        var SectionStartRow = CellToRow(SectionStart);
+                        var SectionStartCol = CellToColumn(SectionStart);
+
+                        for (var i = 0; i < GridSize; i++)
                         {
-                            for (var i = 0; i < GridSize; i++)
+                            for (var j = 0; j < GridSize; j++)
                             {
-                                for (var j = 0; j < GridSize; j++)
+                                var Row2 = SectionStartRow + i;
+                                var Col2 = SectionStartCol + j;
+
+                                var Position      = RowColumnToCell(Row2, Col2);
+                                var ValuePosition = GetPossibilityIndex(ValueIndex, Position);
+
+                                if (Column != Col2 && Possibilities[ValuePosition] == 0)
                                 {
-                                    var Row2     = secStartRow + i;
-                                    var col2     = secStartCol + j;
-                                    var Position = RowColumnToCell(Row2, col2);
-                                    var valPos   = GetPossibilityIndex(ValueIndex, Position);
-                                    if (col != col2 && Possibilities[valPos] == 0)
-                                    {
-                                        Possibilities[valPos] = Round;
-                                        doneSomething         = true;
-                                    }
+                                    Possibilities[ValuePosition] = Round;
+                                    DoneSomething                = true;
                                 }
                             }
                         }
-                        if (doneSomething)
+
+                        if (DoneSomething)
                         {
                             if (LogHistory || RecordHistory)
                             {
-                                AddHistoryItem(new LogItem(Round, LogType.ColumnBox, ValueIndex + 1, colStart));
+                                AddHistoryItem(new LogItem(Round, LogType.ColumnBox, ValueIndex + 1, ColumnStart));
                             }
                             return true;
                         }
@@ -662,55 +628,57 @@ namespace Consolio.Sudoku
                 for (var Row = 0; Row < SectionSize; Row++)
                 {
                     var RowStart = RowToFirstCell(Row);
-                    var inOneBox = true;
+                    var InOneBox = true;
                     var RowBox   = -1;
+
+                    for (var i = 0; i < GridSize; i++)
                     {
-                        for (var i = 0; i < GridSize; i++)
+                        for (var j = 0; j < GridSize; j++)
                         {
-                            for (var j = 0; j < GridSize; j++)
+                            var Column        = i * GridSize + j;
+                            var Position      = RowColumnToCell(Row, Column);
+                            var ValuePosition = GetPossibilityIndex(ValueIndex, Position);
+
+                            if (Possibilities[ValuePosition] == 0)
                             {
-                                var Column   = i * GridSize + j;
-                                var Position = RowColumnToCell(Row, Column);
-                                var valPos   = GetPossibilityIndex(ValueIndex, Position);
-                                if (Possibilities[valPos] == 0)
+                                if (RowBox == -1 || RowBox == i)
                                 {
-                                    if (RowBox == -1 || RowBox == i)
-                                    {
-                                        RowBox = i;
-                                    }
-                                    else
-                                    {
-                                        inOneBox = false;
-                                    }
+                                    RowBox = i;
+                                }
+                                else
+                                {
+                                    InOneBox = false;
                                 }
                             }
                         }
                     }
-                    if (inOneBox && RowBox != -1)
+
+                    if (InOneBox && RowBox != -1)
                     {
-                        var doneSomething = false;
-                        var Column        = GridSize * RowBox;
-                        var secStart      = CellToSectionStartCell(RowColumnToCell(Row, Column));
-                        var secStartRow   = CellToRow(secStart);
-                        var secStartCol   = CellToColumn(secStart);
+                        var DoneSomething   = false;
+                        var Column          = GridSize * RowBox;
+                        var SectionStart    = CellToSectionStartCell(RowColumnToCell(Row, Column));
+                        var SectionStartRow = CellToRow(SectionStart);
+                        var SectionStartCol = CellToColumn(SectionStart);
+
+                        for (var i = 0; i < GridSize; i++)
                         {
-                            for (var i = 0; i < GridSize; i++)
+                            for (var j = 0; j < GridSize; j++)
                             {
-                                for (var j = 0; j < GridSize; j++)
+                                var Row2          = SectionStartRow + i;
+                                var Col2          = SectionStartCol + j;
+                                var Position      = RowColumnToCell(Row2, Col2);
+                                var ValuePosition = GetPossibilityIndex(ValueIndex, Position);
+
+                                if (Row != Row2 && Possibilities[ValuePosition] == 0)
                                 {
-                                    var Row2     = secStartRow + i;
-                                    var col2     = secStartCol + j;
-                                    var Position = RowColumnToCell(Row2, col2);
-                                    var valPos   = GetPossibilityIndex(ValueIndex, Position);
-                                    if (Row != Row2 && Possibilities[valPos] == 0)
-                                    {
-                                        Possibilities[valPos] = Round;
-                                        doneSomething         = true;
-                                    }
+                                    Possibilities[ValuePosition] = Round;
+                                    DoneSomething                = true;
                                 }
                             }
                         }
-                        if (doneSomething)
+
+                        if (DoneSomething)
                         {
                             if (LogHistory || RecordHistory)
                             {
@@ -724,10 +692,6 @@ namespace Consolio.Sudoku
             return false;
         }
 
-        /// <summary>
-        /// </summary>
-        /// <param name="Round"></param>
-        /// <returns></returns>
         private bool PointingRowReduction(int Round)
         {
             for (var ValueIndex = 0; ValueIndex < SectionSize; ValueIndex++)
@@ -860,14 +824,15 @@ namespace Consolio.Sudoku
         private int CountPossibilities(int Position)
         {
             var Count = 0;
+
             for (var ValueIndex = 0; ValueIndex < SectionSize; ValueIndex++)
             {
-                var valPos = GetPossibilityIndex(ValueIndex, Position);
-                if (Possibilities[valPos] == 0)
+                if (Possibilities[GetPossibilityIndex(ValueIndex, Position)] == 0)
                 {
                     Count++;
                 }
             }
+
             return Count;
         }
 
@@ -875,9 +840,10 @@ namespace Consolio.Sudoku
         {
             for (var ValueIndex = 0; ValueIndex < SectionSize; ValueIndex++)
             {
-                var valPos1 = GetPossibilityIndex(ValueIndex, Position1);
-                var valPos2 = GetPossibilityIndex(ValueIndex, Position2);
-                if ((Possibilities[valPos1] == 0 || Possibilities[valPos2] == 0) && (Possibilities[valPos1] != 0 || Possibilities[valPos2] != 0))
+                var ValuePosition1 = GetPossibilityIndex(ValueIndex, Position1);
+                var ValuePosition2 = GetPossibilityIndex(ValueIndex, Position2);
+
+                if ((Possibilities[ValuePosition1] == 0 || Possibilities[ValuePosition2] == 0) && (Possibilities[ValuePosition1] != 0 || Possibilities[ValuePosition2] != 0))
                 {
                     return false;
                 }
@@ -885,100 +851,114 @@ namespace Consolio.Sudoku
             return true;
         }
 
-        private bool removePossibilitiesInOneFromTwo(int Position1, int Position2, int Round)
+        private bool RemovePossibilitiesInOneFromTwo(int Position1, int Position2, int Round)
         {
-            var doneSomething = false;
+            var DoneSomething = false;
+
             for (var ValueIndex = 0; ValueIndex < SectionSize; ValueIndex++)
             {
-                var valPos1 = GetPossibilityIndex(ValueIndex, Position1);
-                var valPos2 = GetPossibilityIndex(ValueIndex, Position2);
-                if (Possibilities[valPos1] == 0 && Possibilities[valPos2] == 0)
+                var ValuePosition1 = GetPossibilityIndex(ValueIndex, Position1);
+                var ValuePosition2 = GetPossibilityIndex(ValueIndex, Position2);
+
+                if (Possibilities[ValuePosition1] == 0 && Possibilities[ValuePosition2] == 0)
                 {
-                    Possibilities[valPos2] = Round;
-                    doneSomething          = true;
+                    Possibilities[ValuePosition2] = Round;
+                    DoneSomething                 = true;
                 }
             }
-            return doneSomething;
+
+            return DoneSomething;
         }
 
-        private bool hiddenPairInColumn(int Round)
+        private bool HiddenPairInColumn(int Round)
         {
             for (var Column = 0; Column < SectionSize; Column++)
             {
                 for (var ValueIndex = 0; ValueIndex < SectionSize; ValueIndex++)
                 {
-                    var r1       = -1;
-                    var r2       = -1;
-                    var valCount = 0;
+                    var Row1       = -1;
+                    var Row2       = -1;
+                    var ValueCount = 0;
+
                     for (var Row = 0; Row < SectionSize; Row++)
                     {
-                        var Position = RowColumnToCell(Row, Column);
-                        var valPos   = GetPossibilityIndex(ValueIndex, Position);
-                        if (Possibilities[valPos] == 0)
+                        var Position      = RowColumnToCell(Row, Column);
+                        var ValuePosition = GetPossibilityIndex(ValueIndex, Position);
+
+                        if (Possibilities[ValuePosition] == 0)
                         {
-                            if (r1 == -1 || r1 == Row)
+                            if (Row1 == -1 || Row1 == Row)
                             {
-                                r1 = Row;
+                                Row1 = Row;
                             }
-                            else if (r2 == -1 || r2 == Row)
+                            else if (Row2 == -1 || Row2 == Row)
                             {
-                                r2 = Row;
+                                Row2 = Row;
                             }
-                            valCount++;
+
+                            ValueCount++;
                         }
                     }
-                    if (valCount == 2)
+
+                    if (ValueCount == 2)
                     {
                         for (var ValueIndex2 = ValueIndex + 1; ValueIndex2 < SectionSize; ValueIndex2++)
                         {
-                            var r3        = -1;
-                            var r4        = -1;
-                            var valCount2 = 0;
+                            var Row3        = -1;
+                            var Row4        = -1;
+                            var ValueCount2 = 0;
+
                             for (var Row = 0; Row < SectionSize; Row++)
                             {
-                                var Position = RowColumnToCell(Row, Column);
-                                var valPos   = GetPossibilityIndex(ValueIndex2, Position);
-                                if (Possibilities[valPos] == 0)
+                                var Position      = RowColumnToCell(Row, Column);
+                                var ValuePosition = GetPossibilityIndex(ValueIndex2, Position);
+
+                                if (Possibilities[ValuePosition] == 0)
                                 {
-                                    if (r3 == -1 || r3 == Row)
+                                    if (Row3 == -1 || Row3 == Row)
                                     {
-                                        r3 = Row;
+                                        Row3 = Row;
                                     }
-                                    else if (r4 == -1 || r4 == Row)
+                                    else if (Row4 == -1 || Row4 == Row)
                                     {
-                                        r4 = Row;
+                                        Row4 = Row;
                                     }
-                                    valCount2++;
+
+                                    ValueCount2++;
                                 }
                             }
-                            if (valCount2 == 2 && r1 == r3 && r2 == r4)
+
+                            if (ValueCount2 == 2 && Row1 == Row3 && Row2 == Row4)
                             {
-                                var doneSomething = false;
+                                var DoneSomething = false;
+
                                 for (var ValueIndex3 = 0; ValueIndex3 < SectionSize; ValueIndex3++)
                                 {
                                     if (ValueIndex3 != ValueIndex && ValueIndex3 != ValueIndex2)
                                     {
-                                        var Position1 = RowColumnToCell(r1, Column);
-                                        var Position2 = RowColumnToCell(r2, Column);
-                                        var valPos1   = GetPossibilityIndex(ValueIndex3, Position1);
-                                        var valPos2   = GetPossibilityIndex(ValueIndex3, Position2);
-                                        if (Possibilities[valPos1] == 0)
+                                        var Position1      = RowColumnToCell(Row1, Column);
+                                        var Position2      = RowColumnToCell(Row2, Column);
+                                        var ValuePosition1 = GetPossibilityIndex(ValueIndex3, Position1);
+                                        var ValuePosition2 = GetPossibilityIndex(ValueIndex3, Position2);
+
+                                        if (Possibilities[ValuePosition1] == 0)
                                         {
-                                            Possibilities[valPos1] = Round;
-                                            doneSomething          = true;
+                                            Possibilities[ValuePosition1] = Round;
+                                            DoneSomething                 = true;
                                         }
-                                        if (Possibilities[valPos2] == 0)
+                                        if (Possibilities[ValuePosition2] == 0)
                                         {
-                                            Possibilities[valPos2] = Round;
-                                            doneSomething          = true;
+                                            Possibilities[ValuePosition2] = Round;
+                                            DoneSomething                 = true;
                                         }
                                     }
                                 }
-                                if (doneSomething)
+
+                                if (DoneSomething)
                                 {
                                     if (LogHistory || RecordHistory)
                                     {
-                                        AddHistoryItem(new LogItem(Round, LogType.HiddenPairColumn, ValueIndex + 1, RowColumnToCell(r1, Column)));
+                                        AddHistoryItem(new LogItem(Round, LogType.HiddenPairColumn, ValueIndex + 1, RowColumnToCell(Row1, Column)));
                                     }
                                     return true;
                                 }
@@ -990,84 +970,94 @@ namespace Consolio.Sudoku
             return false;
         }
 
-        private bool hiddenPairInSection(int Round)
+        private bool HiddenPairInSection(int Round)
         {
             for (var Section = 0; Section < SectionSize; Section++)
             {
                 for (var ValueIndex = 0; ValueIndex < SectionSize; ValueIndex++)
                 {
-                    var si1      = -1;
-                    var si2      = -1;
-                    var valCount = 0;
-                    for (var secInd = 0; secInd < SectionSize; secInd++)
+                    var Section1   = -1;
+                    var Section2   = -1;
+                    var ValueCount = 0;
+
+                    for (var SectionIndex = 0; SectionIndex < SectionSize; SectionIndex++)
                     {
-                        var Position = SectionToCell(Section, secInd);
-                        var valPos   = GetPossibilityIndex(ValueIndex, Position);
-                        if (Possibilities[valPos] == 0)
+                        var Position      = SectionToCell(Section, SectionIndex);
+                        var ValuePosition = GetPossibilityIndex(ValueIndex, Position);
+
+                        if (Possibilities[ValuePosition] == 0)
                         {
-                            if (si1 == -1 || si1 == secInd)
+                            if (Section1 == -1 || Section1 == SectionIndex)
                             {
-                                si1 = secInd;
+                                Section1 = SectionIndex;
                             }
-                            else if (si2 == -1 || si2 == secInd)
+                            else if (Section2 == -1 || Section2 == SectionIndex)
                             {
-                                si2 = secInd;
+                                Section2 = SectionIndex;
                             }
-                            valCount++;
+
+                            ValueCount++;
                         }
                     }
-                    if (valCount == 2)
+                    if (ValueCount == 2)
                     {
                         for (var ValueIndex2 = ValueIndex + 1; ValueIndex2 < SectionSize; ValueIndex2++)
                         {
-                            var si3       = -1;
-                            var si4       = -1;
-                            var valCount2 = 0;
-                            for (var secInd = 0; secInd < SectionSize; secInd++)
+                            var Section3    = -1;
+                            var Section4    = -1;
+                            var ValueCount2 = 0;
+
+                            for (var SectionInd = 0; SectionInd < SectionSize; SectionInd++)
                             {
-                                var Position = SectionToCell(Section, secInd);
-                                var valPos   = GetPossibilityIndex(ValueIndex2, Position);
-                                if (Possibilities[valPos] == 0)
+                                var Position      = SectionToCell(Section, SectionInd);
+                                var ValuePosition = GetPossibilityIndex(ValueIndex2, Position);
+
+                                if (Possibilities[ValuePosition] == 0)
                                 {
-                                    if (si3 == -1 || si3 == secInd)
+                                    if (Section3 == -1 || Section3 == SectionInd)
                                     {
-                                        si3 = secInd;
+                                        Section3 = SectionInd;
                                     }
-                                    else if (si4 == -1 || si4 == secInd)
+                                    else if (Section4 == -1 || Section4 == SectionInd)
                                     {
-                                        si4 = secInd;
+                                        Section4 = SectionInd;
                                     }
-                                    valCount2++;
+
+                                    ValueCount2++;
                                 }
                             }
-                            if (valCount2 == 2 && si1 == si3 && si2 == si4)
+
+                            if (ValueCount2 == 2 && Section1 == Section3 && Section2 == Section4)
                             {
-                                var doneSomething = false;
+                                var DoneSomething = false;
+
                                 for (var ValueIndex3 = 0; ValueIndex3 < SectionSize; ValueIndex3++)
                                 {
                                     if (ValueIndex3 != ValueIndex && ValueIndex3 != ValueIndex2)
                                     {
-                                        var Position1 = SectionToCell(Section, si1);
-                                        var Position2 = SectionToCell(Section, si2);
-                                        var valPos1   = GetPossibilityIndex(ValueIndex3, Position1);
-                                        var valPos2   = GetPossibilityIndex(ValueIndex3, Position2);
-                                        if (Possibilities[valPos1] == 0)
+                                        var Position1      = SectionToCell(Section, Section1);
+                                        var Position2      = SectionToCell(Section, Section2);
+                                        var ValuePosition1 = GetPossibilityIndex(ValueIndex3, Position1);
+                                        var ValuePosition2 = GetPossibilityIndex(ValueIndex3, Position2);
+
+                                        if (Possibilities[ValuePosition1] == 0)
                                         {
-                                            Possibilities[valPos1] = Round;
-                                            doneSomething          = true;
+                                            Possibilities[ValuePosition1] = Round;
+                                            DoneSomething                 = true;
                                         }
-                                        if (Possibilities[valPos2] == 0)
+                                        if (Possibilities[ValuePosition2] == 0)
                                         {
-                                            Possibilities[valPos2] = Round;
-                                            doneSomething          = true;
+                                            Possibilities[ValuePosition2] = Round;
+                                            DoneSomething                 = true;
                                         }
                                     }
                                 }
-                                if (doneSomething)
+
+                                if (DoneSomething)
                                 {
                                     if (LogHistory || RecordHistory)
                                     {
-                                        AddHistoryItem(new LogItem(Round, LogType.HiddenPairSection, ValueIndex + 1, SectionToCell(Section, si1)));
+                                        AddHistoryItem(new LogItem(Round, LogType.HiddenPairSection, ValueIndex + 1, SectionToCell(Section, Section1)));
                                     }
                                     return true;
                                 }
@@ -1079,84 +1069,94 @@ namespace Consolio.Sudoku
             return false;
         }
 
-        private bool hiddenPairInRow(int Round)
+        private bool HiddenPairInRow(int Round)
         {
             for (var Row = 0; Row < SectionSize; Row++)
             {
                 for (var ValueIndex = 0; ValueIndex < SectionSize; ValueIndex++)
                 {
-                    var c1       = -1;
-                    var c2       = -1;
-                    var valCount = 0;
+                    var Column1    = -1;
+                    var Column2    = -1;
+                    var ValueCount = 0;
+
                     for (var Column = 0; Column < SectionSize; Column++)
                     {
-                        var Position = RowColumnToCell(Row, Column);
-                        var valPos   = GetPossibilityIndex(ValueIndex, Position);
-                        if (Possibilities[valPos] == 0)
+                        var Position      = RowColumnToCell(Row, Column);
+                        var ValuePosition = GetPossibilityIndex(ValueIndex, Position);
+
+                        if (Possibilities[ValuePosition] == 0)
                         {
-                            if (c1 == -1 || c1 == Column)
+                            if (Column1 == -1 || Column1 == Column)
                             {
-                                c1 = Column;
+                                Column1 = Column;
                             }
-                            else if (c2 == -1 || c2 == Column)
+                            else if (Column2 == -1 || Column2 == Column)
                             {
-                                c2 = Column;
+                                Column2 = Column;
                             }
-                            valCount++;
+
+                            ValueCount++;
                         }
                     }
-                    if (valCount == 2)
+
+                    if (ValueCount == 2)
                     {
                         for (var ValueIndex2 = ValueIndex + 1; ValueIndex2 < SectionSize; ValueIndex2++)
                         {
-                            var c3        = -1;
-                            var c4        = -1;
-                            var valCount2 = 0;
+                            var Column3     = -1;
+                            var Column4     = -1;
+                            var ValueCount2 = 0;
+
                             for (var Column = 0; Column < SectionSize; Column++)
                             {
-                                var Position = RowColumnToCell(Row, Column);
-                                var valPos   = GetPossibilityIndex(ValueIndex2, Position);
-                                if (Possibilities[valPos] == 0)
+                                var Position      = RowColumnToCell(Row, Column);
+                                var ValuePosition = GetPossibilityIndex(ValueIndex2, Position);
+
+                                if (Possibilities[ValuePosition] == 0)
                                 {
-                                    if (c3 == -1 || c3 == Column)
+                                    if (Column3 == -1 || Column3 == Column)
                                     {
-                                        c3 = Column;
+                                        Column3 = Column;
                                     }
-                                    else if (c4 == -1 || c4 == Column)
+                                    else if (Column4 == -1 || Column4 == Column)
                                     {
-                                        c4 = Column;
+                                        Column4 = Column;
                                     }
-                                    valCount2++;
+
+                                    ValueCount2++;
                                 }
                             }
-                            if (valCount2 == 2 && c1 == c3 && c2 == c4)
+
+                            if (ValueCount2 == 2 && Column1 == Column3 && Column2 == Column4)
                             {
-                                var doneSomething = false;
+                                var DoneSomething = false;
+
                                 for (var ValueIndex3 = 0; ValueIndex3 < SectionSize; ValueIndex3++)
                                 {
                                     if (ValueIndex3 != ValueIndex && ValueIndex3 != ValueIndex2)
                                     {
-                                        var Position1 = RowColumnToCell(Row, c1);
-                                        var Position2 = RowColumnToCell(Row, c2);
-                                        var valPos1   = GetPossibilityIndex(ValueIndex3, Position1);
-                                        var valPos2   = GetPossibilityIndex(ValueIndex3, Position2);
-                                        if (Possibilities[valPos1] == 0)
+                                        var Position1      = RowColumnToCell(Row, Column1);
+                                        var Position2      = RowColumnToCell(Row, Column2);
+                                        var ValuePosition1 = GetPossibilityIndex(ValueIndex3, Position1);
+                                        var ValuePosition2 = GetPossibilityIndex(ValueIndex3, Position2);
+
+                                        if (Possibilities[ValuePosition1] == 0)
                                         {
-                                            Possibilities[valPos1] = Round;
-                                            doneSomething          = true;
+                                            Possibilities[ValuePosition1] = Round;
+                                            DoneSomething                 = true;
                                         }
-                                        if (Possibilities[valPos2] == 0)
+                                        if (Possibilities[ValuePosition2] == 0)
                                         {
-                                            Possibilities[valPos2] = Round;
-                                            doneSomething          = true;
+                                            Possibilities[ValuePosition2] = Round;
+                                            DoneSomething                 = true;
                                         }
                                     }
                                 }
-                                if (doneSomething)
+                                if (DoneSomething)
                                 {
                                     if (LogHistory || RecordHistory)
                                     {
-                                        AddHistoryItem(new LogItem(Round, LogType.HiddenPairRow, ValueIndex + 1, RowColumnToCell(Row, c1)));
+                                        AddHistoryItem(new LogItem(Round, LogType.HiddenPairRow, ValueIndex + 1, RowColumnToCell(Row, Column1)));
                                     }
                                     return true;
                                 }
@@ -1168,35 +1168,40 @@ namespace Consolio.Sudoku
             return false;
         }
 
-        private bool handleNakedPairs(int Round)
+        private bool HandleNakedPairs(int Round)
         {
             for (var Position = 0; Position < FieldSize; Position++)
             {
-                var possibilities = CountPossibilities(Position);
-                if (possibilities == 2)
+                var Possibilities = CountPossibilities(Position);
+
+                if (Possibilities == 2)
                 {
                     var Row     = CellToRow(Position);
                     var Column  = CellToColumn(Position);
                     var Section = CellToSectionStartCell(Position);
+
                     for (var Position2 = Position; Position2 < FieldSize; Position2++)
                     {
                         if (Position != Position2)
                         {
-                            var possibilities2 = CountPossibilities(Position2);
-                            if (possibilities2 == 2 && ArePossibilitiesSame(Position, Position2))
+                            var Possibilities2 = CountPossibilities(Position2);
+
+                            if (Possibilities2 == 2 && ArePossibilitiesSame(Position, Position2))
                             {
                                 if (Row == CellToRow(Position2))
                                 {
-                                    var doneSomething = false;
+                                    var DoneSomething = false;
+
                                     for (var Column2 = 0; Column2 < SectionSize; Column2++)
                                     {
                                         var Position3 = RowColumnToCell(Row, Column2);
-                                        if (Position3 != Position && Position3 != Position2 && removePossibilitiesInOneFromTwo(Position, Position3, Round))
+                                        if (Position3 != Position && Position3 != Position2 && RemovePossibilitiesInOneFromTwo(Position, Position3, Round))
                                         {
-                                            doneSomething = true;
+                                            DoneSomething = true;
                                         }
                                     }
-                                    if (doneSomething)
+
+                                    if (DoneSomething)
                                     {
                                         if (LogHistory || RecordHistory)
                                         {
@@ -1207,16 +1212,17 @@ namespace Consolio.Sudoku
                                 }
                                 if (Column == CellToColumn(Position2))
                                 {
-                                    var doneSomething = false;
+                                    var DoneSomething = false;
                                     for (var Row2 = 0; Row2 < SectionSize; Row2++)
                                     {
                                         var Position3 = RowColumnToCell(Row2, Column);
-                                        if (Position3 != Position && Position3 != Position2 && removePossibilitiesInOneFromTwo(Position, Position3, Round))
+                                        if (Position3 != Position && Position3 != Position2 && RemovePossibilitiesInOneFromTwo(Position, Position3, Round))
                                         {
-                                            doneSomething = true;
+                                            DoneSomething = true;
                                         }
                                     }
-                                    if (doneSomething)
+
+                                    if (DoneSomething)
                                     {
                                         if (LogHistory || RecordHistory)
                                         {
@@ -1225,24 +1231,26 @@ namespace Consolio.Sudoku
                                         return true;
                                     }
                                 }
+
                                 if (Section == CellToSectionStartCell(Position2))
                                 {
-                                    var doneSomething = false;
-                                    var secStart      = CellToSectionStartCell(Position);
+                                    var DoneSomething = false;
+                                    var SectionStart  = CellToSectionStartCell(Position);
                                     {
                                         for (var i = 0; i < GridSize; i++)
                                         {
                                             for (var j = 0; j < GridSize; j++)
                                             {
-                                                var Position3 = secStart + i + SectionSize * j;
-                                                if (Position3 != Position && Position3 != Position2 && removePossibilitiesInOneFromTwo(Position, Position3, Round))
+                                                var Position3 = SectionStart + i + SectionSize * j;
+                                                if (Position3 != Position && Position3 != Position2 && RemovePossibilitiesInOneFromTwo(Position, Position3, Round))
                                                 {
-                                                    doneSomething = true;
+                                                    DoneSomething = true;
                                                 }
                                             }
                                         }
                                     }
-                                    if (doneSomething)
+
+                                    if (DoneSomething)
                                     {
                                         if (LogHistory || RecordHistory)
                                         {
@@ -1259,22 +1267,24 @@ namespace Consolio.Sudoku
             return false;
         }
 
-        private bool onlyValueInRow(int Round)
+        private bool OnlyValueInRow(int Round)
         {
             for (var Row = 0; Row < SectionSize; Row++)
             {
                 for (var ValueIndex = 0; ValueIndex < SectionSize; ValueIndex++)
                 {
                     var Count        = 0;
-                    var lastPosition = 0;
+                    var LastPosition = 0;
+
                     for (var col = 0; col < SectionSize; col++)
                     {
-                        var Position = Row * SectionSize + col;
-                        var valPos   = GetPossibilityIndex(ValueIndex, Position);
-                        if (Possibilities[valPos] == 0)
+                        var Position      = Row * SectionSize + col;
+                        var ValuePosition = GetPossibilityIndex(ValueIndex, Position);
+
+                        if (Possibilities[ValuePosition] == 0)
                         {
                             Count++;
-                            lastPosition = Position;
+                            LastPosition = Position;
                         }
                     }
                     if (Count == 1)
@@ -1282,9 +1292,9 @@ namespace Consolio.Sudoku
                         var Value = ValueIndex + 1;
                         if (LogHistory || RecordHistory)
                         {
-                            AddHistoryItem(new LogItem(Round, LogType.HiddenSingleRow, Value, lastPosition));
+                            AddHistoryItem(new LogItem(Round, LogType.HiddenSingleRow, Value, LastPosition));
                         }
-                        Mark(lastPosition, Round, Value);
+                        Mark(LastPosition, Round, Value);
                         return true;
                     }
                 }
@@ -1292,32 +1302,35 @@ namespace Consolio.Sudoku
             return false;
         }
 
-        private bool onlyValueInColumn(int Round)
+        private bool OnlyValueInColumn(int Round)
         {
-            for (var col = 0; col < SectionSize; col++)
+            for (var Column = 0; Column < SectionSize; Column++)
             {
                 for (var ValueIndex = 0; ValueIndex < SectionSize; ValueIndex++)
                 {
                     var Count        = 0;
-                    var lastPosition = 0;
+                    var LastPosition = 0;
+
                     for (var Row = 0; Row < SectionSize; Row++)
                     {
-                        var Position = RowColumnToCell(Row, col);
-                        var valPos   = GetPossibilityIndex(ValueIndex, Position);
-                        if (Possibilities[valPos] == 0)
+                        var Position      = RowColumnToCell(Row, Column);
+                        var ValuePosition = GetPossibilityIndex(ValueIndex, Position);
+
+                        if (Possibilities[ValuePosition] == 0)
                         {
                             Count++;
-                            lastPosition = Position;
+                            LastPosition = Position;
                         }
                     }
+
                     if (Count == 1)
                     {
                         var Value = ValueIndex + 1;
                         if (LogHistory || RecordHistory)
                         {
-                            AddHistoryItem(new LogItem(Round, LogType.HiddenSingleColumn, Value, lastPosition));
+                            AddHistoryItem(new LogItem(Round, LogType.HiddenSingleColumn, Value, LastPosition));
                         }
-                        Mark(lastPosition, Round, Value);
+                        Mark(LastPosition, Round, Value);
                         return true;
                     }
                 }
@@ -1325,38 +1338,39 @@ namespace Consolio.Sudoku
             return false;
         }
 
-        private bool onlyValueInSection(int Round)
+        private bool OnlyValueInSection(int Round)
         {
-            for (var sec = 0; sec < SectionSize; sec++)
+            for (var Section = 0; Section < SectionSize; Section++)
             {
-                var secPos = SectionToFirstCell(sec);
+                var SectionPos = SectionToFirstCell(Section);
+
                 for (var ValueIndex = 0; ValueIndex < SectionSize; ValueIndex++)
                 {
                     var Count        = 0;
-                    var lastPosition = 0;
+                    var LastPosition = 0;
+
+                    for (var i = 0; i < GridSize; i++)
                     {
-                        for (var i = 0; i < GridSize; i++)
+                        for (var j = 0; j < GridSize; j++)
                         {
-                            for (var j = 0; j < GridSize; j++)
+                            var Position      = SectionPos + i + SectionSize * j;
+                            var ValuePosition = GetPossibilityIndex(ValueIndex, Position);
+                            if (Possibilities[ValuePosition] == 0)
                             {
-                                var Position = secPos + i + SectionSize * j;
-                                var valPos   = GetPossibilityIndex(ValueIndex, Position);
-                                if (Possibilities[valPos] == 0)
-                                {
-                                    Count++;
-                                    lastPosition = Position;
-                                }
+                                Count++;
+                                LastPosition = Position;
                             }
                         }
                     }
+
                     if (Count == 1)
                     {
                         var Value = ValueIndex + 1;
                         if (LogHistory || RecordHistory)
                         {
-                            AddHistoryItem(new LogItem(Round, LogType.HiddenSingleSection, Value, lastPosition));
+                            AddHistoryItem(new LogItem(Round, LogType.HiddenSingleSection, Value, LastPosition));
                         }
-                        Mark(lastPosition, Round, Value);
+                        Mark(LastPosition, Round, Value);
                         return true;
                     }
                 }
@@ -1364,29 +1378,32 @@ namespace Consolio.Sudoku
             return false;
         }
 
-        private bool onlyPossibilityForCell(int Round)
+        private bool OnlyPossibilityForCell(int Round)
         {
             for (var Position = 0; Position < FieldSize; Position++)
             {
                 if (Solution[Position] == 0)
                 {
                     var Count     = 0;
-                    var lastValue = 0;
+                    var LastValue = 0;
+
                     for (var ValueIndex = 0; ValueIndex < SectionSize; ValueIndex++)
                     {
-                        var valPos = GetPossibilityIndex(ValueIndex, Position);
-                        if (Possibilities[valPos] == 0)
+                        var ValuePosition = GetPossibilityIndex(ValueIndex, Position);
+
+                        if (Possibilities[ValuePosition] == 0)
                         {
                             Count++;
-                            lastValue = ValueIndex + 1;
+                            LastValue = ValueIndex + 1;
                         }
                     }
+                    
                     if (Count == 1)
                     {
-                        Mark(Position, Round, lastValue);
+                        Mark(Position, Round, LastValue);
                         if (LogHistory || RecordHistory)
                         {
-                            AddHistoryItem(new LogItem(Round, LogType.Single, lastValue, Position));
+                            AddHistoryItem(new LogItem(Round, LogType.Single, LastValue, Position));
                         }
                         return true;
                     }
@@ -1417,57 +1434,58 @@ namespace Consolio.Sudoku
             SolutionRound[Position] = Round;
             var RowStart = CellToRow(Position) * SectionSize;
 
-            for (var col = 0; col < SectionSize; col++)
+            for (var Column = 0; Column < SectionSize; Column++)
             {
-                var RowVal = RowStart + col;
-                var valPos = GetPossibilityIndex(ValueIndex, RowVal);
+                var RowVal        = RowStart + Column;
+                var ValuePosition = GetPossibilityIndex(ValueIndex, RowVal);
 
-                if (Possibilities[valPos] == 0)
+                if (Possibilities[ValuePosition] == 0)
                 {
-                    Possibilities[valPos] = Round;
+                    Possibilities[ValuePosition] = Round;
                 }
             }
 
-            var colStart = CellToColumn(Position);
+            var ColumnStart = CellToColumn(Position);
             for (var i = 0; i < SectionSize; i++)
             {
-                var colVal = colStart + SectionSize * i;
-                var valPos = GetPossibilityIndex(ValueIndex, colVal);
-                if (Possibilities[valPos] == 0)
+                var ColumnValue        = ColumnStart + SectionSize * i;
+                var ValuePosition = GetPossibilityIndex(ValueIndex, ColumnValue);
+                
+                if (Possibilities[ValuePosition] == 0)
                 {
-                    Possibilities[valPos] = Round;
+                    Possibilities[ValuePosition] = Round;
                 }
             }
 
-            var secStart = CellToSectionStartCell(Position);
+            var SectionStart = CellToSectionStartCell(Position);
 
             for (var i = 0; i < GridSize; i++)
             {
                 for (var j = 0; j < GridSize; j++)
                 {
-                    var secVal = secStart + i + SectionSize * j;
-                    var valPos = GetPossibilityIndex(ValueIndex, secVal);
+                    var SectionValue    = SectionStart + i + SectionSize * j;
+                    var ValuePosition = GetPossibilityIndex(ValueIndex, SectionValue);
 
-                    if (Possibilities[valPos] == 0)
+                    if (Possibilities[ValuePosition] == 0)
                     {
-                        Possibilities[valPos] = Round;
+                        Possibilities[ValuePosition] = Round;
                     }
                 }
             }
 
             for (var ValueIndex = 0; ValueIndex < SectionSize; ValueIndex++)
             {
-                var valPos = GetPossibilityIndex(ValueIndex, Position);
-                if (Possibilities[valPos] == 0)
+                var ValuePosition = GetPossibilityIndex(ValueIndex, Position);
+                if (Possibilities[ValuePosition] == 0)
                 {
-                    Possibilities[valPos] = Round;
+                    Possibilities[ValuePosition] = Round;
                 }
             }
         }
 
-        private int GetLogCount(List<LogItem> v, LogType type)
+        private int GetLogCount(List<LogItem> List, LogType Type)
         {
-            return v.Count(Log => Log.Type == type);
+            return List.Count(Log => Log.Type == Type);
         }
 
         private Symmetry GetRandomSymmetry()
@@ -1525,11 +1543,11 @@ namespace Consolio.Sudoku
             return Row * SectionSize + Column;
         }
 
-        private static int SectionToCell(int Section, int offset)
+        private static int SectionToCell(int Section, int Offset)
         {
             return SectionToFirstCell(Section)
-                + offset / GridSize * SectionSize
-                + offset % GridSize;
+                + Offset / GridSize * SectionSize
+                + Offset % GridSize;
         }
         #endregion
     }
