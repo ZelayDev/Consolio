@@ -35,6 +35,16 @@ namespace Consolio
 
                 return Result;
             }
+
+            public void Shuffle(Random Random)
+            {
+                Array.AsSpan().Shuffle(Random);
+            }
+
+            public T[] Copy()
+            {
+                return Array.AsSpan().ToArray();
+            }
         }
     }
 }
