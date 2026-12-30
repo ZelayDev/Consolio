@@ -9,6 +9,8 @@
 
     <ItemGroup>
       <Folder Include="Games\Snake\Visualization\Visual\" />
+      <Folder Include="Games\Sudoku\Field\" />
+      <Folder Include="Games\Sudoku\Generator\" />
     </ItemGroup>
 
 </Project>

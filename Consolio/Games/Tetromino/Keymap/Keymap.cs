@@ -68,14 +68,14 @@ namespace Consolio.Tetromino
 
         public override IEnumerable<KeyBinds> GetBinds()
         {
-            yield return new KeyBinds(MoveLeft, "◀", "ML");
-            yield return new KeyBinds(MoveRight, "▶", "MR");
-            yield return new KeyBinds(RotateLeft, "↺", "RL");
-            yield return new KeyBinds(RotateRight, "↻", "RR");
-            yield return new KeyBinds(HardDrop, "⤓", "HD");
-            yield return new KeyBinds(Pause, "⏸", "Ps");
-            yield return new KeyBinds(Resume, "▷", "Rs");
-            yield return new KeyBinds(Exit, "✕", "Ex");
+            yield return new KeyBinds(MoveLeft, SpecialChars.LeftString, "ML");
+            yield return new KeyBinds(MoveRight, SpecialChars.RightString, "MR");
+            yield return new KeyBinds(RotateLeft, SpecialChars.RotateLeftString, "RL");
+            yield return new KeyBinds(RotateRight, SpecialChars.RotateRightString, "RR");
+            yield return new KeyBinds(HardDrop, SpecialChars.DropString, "HD");
+            yield return new KeyBinds(Pause, SpecialChars.PauseString, "Ps");
+            yield return new KeyBinds(Resume, SpecialChars.ResumeString, "Rs");
+            yield return new KeyBinds(Exit, SpecialChars.ExitString, "Ex");
         }
     }
 }
