@@ -23,9 +23,7 @@ namespace Consolio.Sudoku
         private readonly int[] RandomPossibilityArray;
 
         private bool RecordHistory;
-        private bool LogHistory;
-
-        private int LastSolveRound;
+        private int  LastSolveRound;
         #endregion
 
         #region Constructors
@@ -53,103 +51,33 @@ namespace Consolio.Sudoku
         }
         #endregion
 
-        private bool Reset()
+        #region PublicMethods
+        public Field Generate(Symmetry Symmetry, Difficulty Difficulty = Difficulty.Unknown)
         {
-            Array.Clear(Solution);
-            Array.Clear(SolutionRound);
-            Array.Clear(Possibilities);
+            RecordHistory = true;
 
-            SolveHistory.Clear();
-            SolveInstructions.Clear();
-
-            var Round = 1;
-
-            for (var Position = 0; Position < FieldSize; Position++)
+            while (true)
             {
-                if (Puzzle[Position] > 0)
+                if (!GeneratePuzzleSymmetry(Symmetry))
                 {
-                    var ValueIndex    = Puzzle[Position] - 1;
-                    var ValuePosition = GetPossibilityIndex(ValueIndex, Position);
-                    var Value         = Puzzle[Position];
+                    continue;
+                }
 
-                    if (Possibilities[ValuePosition] != 0)
-                    {
-                        return false;
-                    }
+                Solve();
 
-                    Mark(Position, Round, Value);
-
-                    if (LogHistory || RecordHistory)
-                    {
-                        AddHistoryItem(new LogItem(Round, LogType.Given, Value, Position));
-                    }
+                if (Difficulty == Difficulty.Unknown || GetDifficulty() == Difficulty)
+                {
+                    return new Field(Puzzle, Solution, Difficulty);
                 }
             }
-            return true;
         }
-
-        private Difficulty GetDifficulty()
-        {
-            var Complexity = 0;
-
-            void SetMinDifficulty(int Difficulty)
-            {
-                if (Difficulty > Complexity)
-                {
-                    Complexity = Difficulty;
-                }
-            }
-
-            for (var i = 0; i < SolveInstructions.Count; i++)
-            {
-                switch (SolveInstructions[i].Type)
-                {
-                    case LogType.Guess:
-                        return Difficulty.Expert;
-
-                    case LogType.RowBox or LogType.ColumnBox
-                        or LogType.PointingPairTripleRow or LogType.PointingPairTripleColumn
-                        or LogType.HiddenPairRow or LogType.HiddenPairColumn or LogType.HiddenPairSection
-                        or LogType.NakedPairRow or LogType.NakedPairColumn or LogType.NakedPairSection:
-                        SetMinDifficulty((int)Difficulty.Intermediate);
-                        break;
-
-                    case LogType.HiddenSingleRow or LogType.HiddenSingleColumn or LogType.HiddenSingleSection:
-                        SetMinDifficulty((int)Difficulty.Easy);
-                        break;
-
-                    case LogType.Single:
-                        SetMinDifficulty((int)Difficulty.Simple);
-                        break;
-                }
-            }
-
-            return (Difficulty)Complexity;
-        }
-
-        private int GetBacktrackCount()
-        {
-            return GetLogCount(SolveHistory, LogType.Rollback);
-        }
-
-        private void ShuffleRandomArrays()
-        {
-            RandomBoardArray.Shuffle(Random);
-            RandomPossibilityArray.Shuffle(Random);
-        }
-
-        private void ClearPuzzle()
-        {
-            Array.Clear(Puzzle);
-            Reset();
-        }
-
-        private bool GeneratePuzzle()
+        
+        public bool GeneratePuzzle()
         {
             return GeneratePuzzleSymmetry(Symmetry.None);
         }
-
-        private bool GeneratePuzzleSymmetry(Symmetry Symmetry)
+        
+        public bool GeneratePuzzleSymmetry(Symmetry Symmetry)
         {
             if (Symmetry == Symmetry.Random)
             {
@@ -157,10 +85,7 @@ namespace Consolio.Sudoku
             }
 
             var Record = RecordHistory;
-            var Log    = LogHistory;
-
             RecordHistory = false;
-            LogHistory    = false;
 
             ClearPuzzle();
             ShuffleRandomArrays();
@@ -190,19 +115,23 @@ namespace Consolio.Sudoku
                     switch (Symmetry)
                     {
                         case Symmetry.Rotate90:
+                            Position1 = RowColumnToCell(SectionSize - 1 - CellToRow(Position), SectionSize - 1 - CellToColumn(Position));
                             Position2 = RowColumnToCell(SectionSize - 1 - CellToColumn(Position), CellToRow(Position));
                             Position3 = RowColumnToCell(CellToColumn(Position), SectionSize - 1 - CellToRow(Position));
+                            break;
+
                         case Symmetry.Rotate180:
                             Position1 = RowColumnToCell(SectionSize - 1 - CellToRow(Position), SectionSize - 1 - CellToColumn(Position));
                             break;
+
                         case Symmetry.Mirror:
                             Position1 = RowColumnToCell(CellToRow(Position), SectionSize - 1 - CellToColumn(Position));
                             break;
+
                         case Symmetry.Flip:
                             Position1 = RowColumnToCell(SectionSize - 1 - CellToRow(Position), CellToColumn(Position));
                             break;
-                        case Symmetry.Random:
-                            break;
+
                         case Symmetry.None:
                             break;
                     }
@@ -257,9 +186,76 @@ namespace Consolio.Sudoku
             Reset();
 
             RecordHistory = Record;
-            LogHistory    = Log;
+            return true;
+        }
+        
+        
+        public bool Solve()
+        {
+            Reset();
+            ShuffleRandomArrays();
+            return Solve(2);
+        }
+        
+        public bool IsSolved()
+        {
+            for (var i = 0; i < FieldSize; i++)
+            {
+                if (Solution[i] == 0)
+                {
+                    return false;
+                }
+            }
 
             return true;
+        }
+        
+        
+        public int CountSolutionsLimited()
+        {
+            return CountSolutions(true);
+        }
+
+        public int CountSolutions(bool LimitToTwo = false)
+        {
+            var Record = RecordHistory;
+            RecordHistory = false;
+
+            Reset();
+            var SolutionCount = CountSolutions(2, LimitToTwo);
+
+            RecordHistory = Record;
+            return SolutionCount;
+        }
+        
+        
+        public bool HasNoSolution()
+        {
+            return CountSolutionsLimited() == 0;
+        }
+
+        public bool HasUniqueSolution()
+        {
+            return CountSolutionsLimited() == 1;
+        }
+
+        public bool HasMultipleSolutions()
+        {
+            return CountSolutionsLimited() > 1;
+        }
+        #endregion
+
+        #region PrivateMethods
+        private void ShuffleRandomArrays()
+        {
+            RandomBoardArray.Shuffle(Random);
+            RandomPossibilityArray.Shuffle(Random);
+        }
+
+        private void ClearPuzzle()
+        {
+            Array.Clear(Puzzle);
+            Reset();
         }
 
         private void RollbackNonGuesses()
@@ -272,28 +268,117 @@ namespace Consolio.Sudoku
 
         private void AddHistoryItem(LogItem Log)
         {
-            if (LogHistory)
-            {
-                cout << endl;
-            }
             if (RecordHistory)
             {
-                SolveHistory->push_back(Log);
-                SolveInstructions->push_back(Log);
-            }
-            else
-            {
-                delete Log;
+                SolveHistory.Add(Log);
+                SolveInstructions.Add(Log);
             }
         }
 
-        private bool Solve()
+        private void Mark(int Position, int Round, int Value)
         {
-            Reset();
-            ShuffleRandomArrays();
-            return Solve(2);
+            if (Solution[Position] != 0)
+            {
+                throw new Exception("Marking position that already has been marked.");
+            }
+
+            if (SolutionRound[Position] != 0)
+            {
+                throw new Exception("Marking position that was marked another round.");
+            }
+
+            var ValueIndex = Value - 1;
+            Solution[Position] = Value;
+
+            var PossibleIndex = GetPossibilityIndex(ValueIndex, Position);
+            if (Possibilities[PossibleIndex] != 0)
+            {
+                throw new Exception("Marking impossible position.");
+            }
+
+            SolutionRound[Position] = Round;
+            var RowStart = CellToRow(Position) * SectionSize;
+
+            for (var Column = 0; Column < SectionSize; Column++)
+            {
+                var RowValue      = RowStart + Column;
+                var ValuePosition = GetPossibilityIndex(ValueIndex, RowValue);
+
+                if (Possibilities[ValuePosition] == 0)
+                {
+                    Possibilities[ValuePosition] = Round;
+                }
+            }
+
+            var ColumnStart = CellToColumn(Position);
+            for (var i = 0; i < SectionSize; i++)
+            {
+                var ColumnValue   = ColumnStart + SectionSize * i;
+                var ValuePosition = GetPossibilityIndex(ValueIndex, ColumnValue);
+
+                if (Possibilities[ValuePosition] == 0)
+                {
+                    Possibilities[ValuePosition] = Round;
+                }
+            }
+
+            var SectionStart = CellToSectionStartCell(Position);
+            for (var i = 0; i < GridSize; i++)
+            {
+                for (var j = 0; j < GridSize; j++)
+                {
+                    var SectionValue  = SectionStart + i + SectionSize * j;
+                    var ValuePosition = GetPossibilityIndex(ValueIndex, SectionValue);
+
+                    if (Possibilities[ValuePosition] == 0)
+                    {
+                        Possibilities[ValuePosition] = Round;
+                    }
+                }
+            }
+
+            for (var i = 0; i < SectionSize; i++)
+            {
+                var ValuePosition = GetPossibilityIndex(i, Position);
+
+                if (Possibilities[ValuePosition] == 0)
+                {
+                    Possibilities[ValuePosition] = Round;
+                }
+            }
         }
 
+        private void RollbackRound(int Round)
+        {
+            if (RecordHistory)
+            {
+                AddHistoryItem(new LogItem(Round, LogType.Rollback));
+            }
+
+            for (var i = 0; i < FieldSize; i++)
+            {
+                if (SolutionRound[i] == Round)
+                {
+                    SolutionRound[i] = 0;
+                    Solution[i]      = 0;
+                }
+            }
+
+            for (var i = 0; i < PossibilitySize; i++)
+            {
+                if (Possibilities[i] == Round)
+                {
+                    Possibilities[i] = 0;
+                }
+            }
+
+            while (SolveInstructions.Count > 0 && SolveInstructions[^1].Round == Round)
+            {
+                SolveInstructions.RemoveAt(SolveInstructions.Count - 1);
+            }
+        }
+
+        
         private bool Solve(int Round)
         {
             LastSolveRound = Round;
@@ -327,126 +412,42 @@ namespace Consolio.Sudoku
             }
             return false;
         }
-
-        private bool HasNoSolution()
+        
+        private bool Reset()
         {
-            return CountSolutionsLimited() == 0;
-        }
+            Array.Clear(Solution);
+            Array.Clear(SolutionRound);
+            Array.Clear(Possibilities);
 
-        private bool HasUniqueSolution()
-        {
-            return CountSolutionsLimited() == 1;
-        }
+            SolveHistory.Clear();
+            SolveInstructions.Clear();
 
-        private bool HasMultipleSolutions()
-        {
-            return CountSolutionsLimited() > 1;
-        }
+            var Round = 1;
 
-        private int CountSolutions()
-        {
-            return CountSolutions(false);
-        }
-
-        private int CountSolutionsLimited()
-        {
-            return CountSolutions(true);
-        }
-
-        private int CountSolutions(bool LimitToTwo)
-        {
-            var Record = RecordHistory;
-            var Log    = LogHistory;
-
-            RecordHistory = false;
-            LogHistory    = false;
-
-            Reset();
-            var SolutionCount = CountSolutions(2, LimitToTwo);
-
-            RecordHistory = Record;
-            LogHistory    = Log;
-
-            return SolutionCount;
-        }
-
-        private int CountSolutions(int Round, bool LimitToTwo)
-        {
-            while (SingleSolveMove(Round))
+            for (var Position = 0; Position < FieldSize; Position++)
             {
-                if (IsSolved())
+                if (Puzzle[Position] > 0)
                 {
-                    RollbackRound(Round);
-                    return 1;
-                }
-                if (IsImpossible())
-                {
-                    RollbackRound(Round);
-                    return 0;
+                    var ValueIndex    = Puzzle[Position] - 1;
+                    var ValuePosition = GetPossibilityIndex(ValueIndex, Position);
+                    var Value         = Puzzle[Position];
+
+                    if (Possibilities[ValuePosition] != 0)
+                    {
+                        return false;
+                    }
+
+                    Mark(Position, Round, Value);
+
+                    if (RecordHistory)
+                    {
+                        AddHistoryItem(new LogItem(Round, LogType.Given, Value, Position));
+                    }
                 }
             }
-
-            var Solutions = 0;
-            var NextRound = Round + 1;
-
-            for (var GuessNumber = 0; Guess(NextRound, GuessNumber); GuessNumber++)
-            {
-                Solutions += CountSolutions(NextRound, LimitToTwo);
-
-                if (LimitToTwo && Solutions >= 2)
-                {
-                    RollbackRound(Round);
-                    return Solutions;
-                }
-            }
-
-            RollbackRound(Round);
-            return Solutions;
-        }
-
-        private void RollbackRound(int Round)
-        {
-            if (LogHistory || RecordHistory)
-            {
-                AddHistoryItem(new LogItem(Round, LogType.Rollback));
-            }
-
-            for (var i = 0; i < FieldSize; i++)
-            {
-                if (SolutionRound[i] == Round)
-                {
-                    SolutionRound[i] = 0;
-                    Solution[i]      = 0;
-                }
-            }
-
-            for (var i = 0; i < PossibilitySize; i++)
-            {
-                if (Possibilities[i] == Round)
-                {
-                    Possibilities[i] = 0;
-                }
-            }
-
-            while (SolveInstructions.Count > 0 && SolveInstructions->back()->GetRound() == Round)
-            {
-                SolveInstructions->pop_back();
-            }
-        }
-
-        private bool IsSolved()
-        {
-            for (var i = 0; i < FieldSize; i++)
-            {
-                if (Solution[i] == 0)
-                {
-                    return false;
-                }
-            }
-
             return true;
         }
-
+        
         private bool IsImpossible()
         {
             for (var Position = 0; Position < FieldSize; Position++)
@@ -473,38 +474,6 @@ namespace Consolio.Sudoku
             return false;
         }
 
-        private int FindPositionWithFewestPossibilities()
-        {
-            var MinPossibilities = 10;
-            var BestPosition     = 0;
-
-            for (var i = 0; i < FieldSize; i++)
-            {
-                var Position = RandomBoardArray[i];
-
-                if (Solution[Position] == 0)
-                {
-                    var Count = 0;
-
-                    for (var ValueIndex = 0; ValueIndex < SectionSize; ValueIndex++)
-                    {
-                        if (Possibilities[GetPossibilityIndex(ValueIndex, Position)] == 0)
-                        {
-                            Count++;
-                        }
-                    }
-
-                    if (Count < MinPossibilities)
-                    {
-                        MinPossibilities = Count;
-                        BestPosition     = Position;
-                    }
-                }
-            }
-
-            return BestPosition;
-        }
-
         private bool Guess(int Round, int GuessNumber)
         {
             var LocalGuessCount = 0;
@@ -521,7 +490,7 @@ namespace Consolio.Sudoku
                     {
                         var Value = ValueIndex + 1;
 
-                        if (LogHistory || RecordHistory)
+                        if (RecordHistory)
                         {
                             AddHistoryItem(new LogItem(Round, LogType.Guess, Value, Position));
                         }
@@ -545,7 +514,7 @@ namespace Consolio.Sudoku
                 || HandleNakedPairs(Round) || PointingRowReduction(Round)
                 || PointingColumnReduction(Round) || RowBoxReduction(Round)
                 || ColumnBoxReduction(Round) || HiddenPairInRow(Round)
-                || HiddenPairInColumn(Round) || HiddenPairInSection(Round))
+                || HiddenPairInColumn(Round) || HiddenPairInSection(Round);
         }
 
         private bool ColumnBoxReduction(int Round)
@@ -609,7 +578,7 @@ namespace Consolio.Sudoku
 
                         if (DoneSomething)
                         {
-                            if (LogHistory || RecordHistory)
+                            if (RecordHistory)
                             {
                                 AddHistoryItem(new LogItem(Round, LogType.ColumnBox, ValueIndex + 1, ColumnStart));
                             }
@@ -680,7 +649,7 @@ namespace Consolio.Sudoku
 
                         if (DoneSomething)
                         {
-                            if (LogHistory || RecordHistory)
+                            if (RecordHistory)
                             {
                                 AddHistoryItem(new LogItem(Round, LogType.RowBox, ValueIndex + 1, RowStart));
                             }
@@ -744,7 +713,7 @@ namespace Consolio.Sudoku
 
                         if (DoneSomething)
                         {
-                            if (LogHistory || RecordHistory)
+                            if (RecordHistory)
                             {
                                 AddHistoryItem(new LogItem(Round, LogType.PointingPairTripleRow, ValueIndex + 1, RowStart));
                             }
@@ -809,7 +778,7 @@ namespace Consolio.Sudoku
 
                         if (DoneSomething)
                         {
-                            if (LogHistory || RecordHistory)
+                            if (RecordHistory)
                             {
                                 AddHistoryItem(new LogItem(Round, LogType.PointingPairTripleColumn, ValueIndex + 1, ColumnStart));
                             }
@@ -819,21 +788,6 @@ namespace Consolio.Sudoku
                 }
             }
             return false;
-        }
-
-        private int CountPossibilities(int Position)
-        {
-            var Count = 0;
-
-            for (var ValueIndex = 0; ValueIndex < SectionSize; ValueIndex++)
-            {
-                if (Possibilities[GetPossibilityIndex(ValueIndex, Position)] == 0)
-                {
-                    Count++;
-                }
-            }
-
-            return Count;
         }
 
         private bool ArePossibilitiesSame(int Position1, int Position2)
@@ -956,7 +910,7 @@ namespace Consolio.Sudoku
 
                                 if (DoneSomething)
                                 {
-                                    if (LogHistory || RecordHistory)
+                                    if (RecordHistory)
                                     {
                                         AddHistoryItem(new LogItem(Round, LogType.HiddenPairColumn, ValueIndex + 1, RowColumnToCell(Row1, Column)));
                                     }
@@ -1055,7 +1009,7 @@ namespace Consolio.Sudoku
 
                                 if (DoneSomething)
                                 {
-                                    if (LogHistory || RecordHistory)
+                                    if (RecordHistory)
                                     {
                                         AddHistoryItem(new LogItem(Round, LogType.HiddenPairSection, ValueIndex + 1, SectionToCell(Section, Section1)));
                                     }
@@ -1154,7 +1108,7 @@ namespace Consolio.Sudoku
                                 }
                                 if (DoneSomething)
                                 {
-                                    if (LogHistory || RecordHistory)
+                                    if (RecordHistory)
                                     {
                                         AddHistoryItem(new LogItem(Round, LogType.HiddenPairRow, ValueIndex + 1, RowColumnToCell(Row, Column1)));
                                     }
@@ -1203,7 +1157,7 @@ namespace Consolio.Sudoku
 
                                     if (DoneSomething)
                                     {
-                                        if (LogHistory || RecordHistory)
+                                        if (RecordHistory)
                                         {
                                             AddHistoryItem(new LogItem(Round, LogType.NakedPairRow, 0, Position));
                                         }
@@ -1224,7 +1178,7 @@ namespace Consolio.Sudoku
 
                                     if (DoneSomething)
                                     {
-                                        if (LogHistory || RecordHistory)
+                                        if (RecordHistory)
                                         {
                                             AddHistoryItem(new LogItem(Round, LogType.NakedPairColumn, 0, Position));
                                         }
@@ -1252,7 +1206,7 @@ namespace Consolio.Sudoku
 
                                     if (DoneSomething)
                                     {
-                                        if (LogHistory || RecordHistory)
+                                        if (RecordHistory)
                                         {
                                             AddHistoryItem(new LogItem(Round, LogType.NakedPairSection, 0, Position));
                                         }
@@ -1290,7 +1244,7 @@ namespace Consolio.Sudoku
                     if (Count == 1)
                     {
                         var Value = ValueIndex + 1;
-                        if (LogHistory || RecordHistory)
+                        if (RecordHistory)
                         {
                             AddHistoryItem(new LogItem(Round, LogType.HiddenSingleRow, Value, LastPosition));
                         }
@@ -1326,7 +1280,7 @@ namespace Consolio.Sudoku
                     if (Count == 1)
                     {
                         var Value = ValueIndex + 1;
-                        if (LogHistory || RecordHistory)
+                        if (RecordHistory)
                         {
                             AddHistoryItem(new LogItem(Round, LogType.HiddenSingleColumn, Value, LastPosition));
                         }
@@ -1366,7 +1320,7 @@ namespace Consolio.Sudoku
                     if (Count == 1)
                     {
                         var Value = ValueIndex + 1;
-                        if (LogHistory || RecordHistory)
+                        if (RecordHistory)
                         {
                             AddHistoryItem(new LogItem(Round, LogType.HiddenSingleSection, Value, LastPosition));
                         }
@@ -1397,11 +1351,11 @@ namespace Consolio.Sudoku
                             LastValue = ValueIndex + 1;
                         }
                     }
-                    
+
                     if (Count == 1)
                     {
                         Mark(Position, Round, LastValue);
-                        if (LogHistory || RecordHistory)
+                        if (RecordHistory)
                         {
                             AddHistoryItem(new LogItem(Round, LogType.Single, LastValue, Position));
                         }
@@ -1412,88 +1366,141 @@ namespace Consolio.Sudoku
             return false;
         }
 
-        private void Mark(int Position, int Round, int Value)
+        
+        private int CountSolutions(int Round, bool LimitToTwo)
         {
-            if (Solution[Position] != 0)
+            while (SingleSolveMove(Round))
             {
-                throw new Exception("Marking Position that already Has been marked.");
-            }
-            if (SolutionRound[Position] != 0)
-            {
-                throw new Exception("Marking Position that was marked another Round.");
-            }
-            var ValueIndex = Value - 1;
-            Solution[Position] = Value;
-
-            var possInd = GetPossibilityIndex(ValueIndex, Position);
-            if (Possibilities[possInd] != 0)
-            {
-                throw new Exception("Marking impossible Position.");
-            }
-
-            SolutionRound[Position] = Round;
-            var RowStart = CellToRow(Position) * SectionSize;
-
-            for (var Column = 0; Column < SectionSize; Column++)
-            {
-                var RowVal        = RowStart + Column;
-                var ValuePosition = GetPossibilityIndex(ValueIndex, RowVal);
-
-                if (Possibilities[ValuePosition] == 0)
+                if (IsSolved())
                 {
-                    Possibilities[ValuePosition] = Round;
+                    RollbackRound(Round);
+                    return 1;
+                }
+                if (IsImpossible())
+                {
+                    RollbackRound(Round);
+                    return 0;
                 }
             }
 
-            var ColumnStart = CellToColumn(Position);
-            for (var i = 0; i < SectionSize; i++)
+            var Solutions = 0;
+            var NextRound = Round + 1;
+
+            for (var GuessNumber = 0; Guess(NextRound, GuessNumber); GuessNumber++)
             {
-                var ColumnValue        = ColumnStart + SectionSize * i;
-                var ValuePosition = GetPossibilityIndex(ValueIndex, ColumnValue);
-                
-                if (Possibilities[ValuePosition] == 0)
+                Solutions += CountSolutions(NextRound, LimitToTwo);
+
+                if (LimitToTwo && Solutions >= 2)
                 {
-                    Possibilities[ValuePosition] = Round;
+                    RollbackRound(Round);
+                    return Solutions;
                 }
             }
 
-            var SectionStart = CellToSectionStartCell(Position);
+            RollbackRound(Round);
+            return Solutions;
+        }
+        
+        private int CountPossibilities(int Position)
+        {
+            var Count = 0;
 
-            for (var i = 0; i < GridSize; i++)
+            for (var ValueIndex = 0; ValueIndex < SectionSize; ValueIndex++)
             {
-                for (var j = 0; j < GridSize; j++)
+                if (Possibilities[GetPossibilityIndex(ValueIndex, Position)] == 0)
                 {
-                    var SectionValue    = SectionStart + i + SectionSize * j;
-                    var ValuePosition = GetPossibilityIndex(ValueIndex, SectionValue);
+                    Count++;
+                }
+            }
 
-                    if (Possibilities[ValuePosition] == 0)
+            return Count;
+        }
+        
+        private int FindPositionWithFewestPossibilities()
+        {
+            var MinPossibilities = 10;
+            var BestPosition     = 0;
+
+            for (var i = 0; i < FieldSize; i++)
+            {
+                var Position = RandomBoardArray[i];
+
+                if (Solution[Position] == 0)
+                {
+                    var Count = 0;
+
+                    for (var ValueIndex = 0; ValueIndex < SectionSize; ValueIndex++)
                     {
-                        Possibilities[ValuePosition] = Round;
+                        if (Possibilities[GetPossibilityIndex(ValueIndex, Position)] == 0)
+                        {
+                            Count++;
+                        }
+                    }
+
+                    if (Count < MinPossibilities)
+                    {
+                        MinPossibilities = Count;
+                        BestPosition     = Position;
                     }
                 }
             }
 
-            for (var ValueIndex = 0; ValueIndex < SectionSize; ValueIndex++)
+            return BestPosition;
+        }
+        
+        
+        private Difficulty GetDifficulty()
+        {
+            var Complexity = 0;
+
+            void SetMinDifficulty(int Difficulty)
             {
-                var ValuePosition = GetPossibilityIndex(ValueIndex, Position);
-                if (Possibilities[ValuePosition] == 0)
+                if (Difficulty > Complexity)
                 {
-                    Possibilities[ValuePosition] = Round;
+                    Complexity = Difficulty;
                 }
             }
-        }
 
-        private int GetLogCount(List<LogItem> List, LogType Type)
-        {
-            return List.Count(Log => Log.Type == Type);
-        }
+            for (var i = 0; i < SolveInstructions.Count; i++)
+            {
+                switch (SolveInstructions[i].Type)
+                {
+                    case LogType.Guess:
+                        return Difficulty.Expert;
 
+                    case LogType.RowBox or LogType.ColumnBox
+                        or LogType.PointingPairTripleRow or LogType.PointingPairTripleColumn
+                        or LogType.HiddenPairRow or LogType.HiddenPairColumn or LogType.HiddenPairSection
+                        or LogType.NakedPairRow or LogType.NakedPairColumn or LogType.NakedPairSection:
+                        SetMinDifficulty((int)Difficulty.Intermediate);
+                        break;
+
+                    case LogType.HiddenSingleRow or LogType.HiddenSingleColumn or LogType.HiddenSingleSection:
+                        SetMinDifficulty((int)Difficulty.Easy);
+                        break;
+
+                    case LogType.Single:
+                        SetMinDifficulty((int)Difficulty.Simple);
+                        break;
+                }
+            }
+
+            return (Difficulty)Complexity;
+        }
+        
         private Symmetry GetRandomSymmetry()
         {
-            return (Symmetry)Random.Next(1, 5);
+            return Random.Next(4) switch
+            {
+                 0 => Symmetry.Rotate90,
+                 1 => Symmetry.Rotate180,
+                 2 => Symmetry.Mirror,
+                 3 => Symmetry.Flip,
+                 _  => throw new ArgumentOutOfRangeException()
+            };
         }
-
-
+        #endregion
+        
         #region StaticMethods
         private static int CellToColumn(int Cell)
         {
