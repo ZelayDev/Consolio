@@ -45,6 +45,39 @@ namespace Consolio
             );
         }
         
+        
+        public void SubscribeIf(AsyncAction<T1, T2> Action, bool Condition)
+        {
+            if (Condition)
+            {
+                Subscribe(Action);
+            }
+        }
+        
+        public void SubscribeIf(AsyncAction<T2> Action, bool Condition)
+        {
+            if (Condition)
+            {
+                Subscribe(Action);
+            }
+        }
+        
+        public void SubscribeIf(Action<T1, T2> Action, bool Condition)
+        {
+            if (Condition)
+            {
+                Subscribe(Action);
+            }
+        }
+        
+        public void SubscribeIf(Action<T2> Action, bool Condition)
+        {
+            if (Condition)
+            {
+                Subscribe(Action);
+            }
+        }
+        
 
         public async Task Invoke(T1 Item1, T2 Item2)
         {

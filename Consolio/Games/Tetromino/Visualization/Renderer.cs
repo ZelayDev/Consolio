@@ -4,8 +4,9 @@ namespace Consolio.Tetromino
 {
     internal sealed class Renderer : GameRenderer
     {
-        private readonly Keymap    Keymap;
-        private readonly Theme     Theme;
+        private readonly Keymap Keymap;
+        private readonly Theme  Theme;
+        
         private readonly Anchors   Anchors;
         private readonly Tetromino Tetromino;
         private readonly Field     Field;
@@ -44,10 +45,10 @@ namespace Consolio.Tetromino
             Tetromino.Level.Changed.Subscribe(UpdateLevel);
 
             Tetromino.CurrentBlock.Changed.Subscribe(UpdateBlock);
-            Tetromino.Shadow.Changed.Subscribe(UpdateBlock);
             Tetromino.OnBlockPlaced.Subscribe(UpdateBlockCount);
             Tetromino.NextBlocksChanged.Subscribe(UpdateNextBlocks);
-
+            Tetromino.Shadow.Changed.SubscribeIf(UpdateBlock, Theme.Shadow);
+            
             await UpdateScreen();
         }
 

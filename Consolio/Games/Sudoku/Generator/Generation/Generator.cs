@@ -52,31 +52,36 @@ namespace Consolio.Sudoku
         #endregion
 
         #region PublicMethods
-        public Field Generate(Symmetry Symmetry, Difficulty Difficulty = Difficulty.Unknown)
+        public Field Generate(Symmetry Symmetry = Symmetry.None, Difficulty Difficulty = Difficulty.Unknown)
         {
+            var Record = RecordHistory;
             RecordHistory = true;
 
-            while (true)
+            try
             {
-                if (!GeneratePuzzleSymmetry(Symmetry))
+                while (true)
                 {
-                    continue;
-                }
+                    if (!GeneratePuzzleSymmetry(Symmetry))
+                    {
+                        continue;
+                    }
+                    
+                    Solve();
 
-                Solve();
-
-                if (Difficulty == Difficulty.Unknown || GetDifficulty() == Difficulty)
-                {
-                    return new Field(Puzzle, Solution, Difficulty);
+                    var PuzzleDifficulty = GetDifficulty();
+                    
+                    if (Difficulty == Difficulty.Unknown  || PuzzleDifficulty == Difficulty)
+                    {
+                        return new Field(Puzzle.Copy(), Solution.Copy(), PuzzleDifficulty);
+                    }
                 }
             }
+            finally
+            {
+                RecordHistory = Record;
+            }
         }
-        
-        public bool GeneratePuzzle()
-        {
-            return GeneratePuzzleSymmetry(Symmetry.None);
-        }
-        
+
         public bool GeneratePuzzleSymmetry(Symmetry Symmetry)
         {
             if (Symmetry == Symmetry.Random)
@@ -188,15 +193,15 @@ namespace Consolio.Sudoku
             RecordHistory = Record;
             return true;
         }
-        
-        
+
+
         public bool Solve()
         {
             Reset();
             ShuffleRandomArrays();
             return Solve(2);
         }
-        
+
         public bool IsSolved()
         {
             for (var i = 0; i < FieldSize; i++)
@@ -209,26 +214,19 @@ namespace Consolio.Sudoku
 
             return true;
         }
-        
-        
+
+
         public int CountSolutionsLimited()
         {
             return CountSolutions(true);
         }
 
-        public int CountSolutions(bool LimitToTwo = false)
+        public int CountSolutions()
         {
-            var Record = RecordHistory;
-            RecordHistory = false;
-
-            Reset();
-            var SolutionCount = CountSolutions(2, LimitToTwo);
-
-            RecordHistory = Record;
-            return SolutionCount;
+            return CountSolutions(false);
         }
-        
-        
+
+
         public bool HasNoSolution()
         {
             return CountSolutionsLimited() == 0;
@@ -242,6 +240,46 @@ namespace Consolio.Sudoku
         public bool HasMultipleSolutions()
         {
             return CountSolutionsLimited() > 1;
+        }
+        
+        
+        public Difficulty GetDifficulty()
+        {
+            var Complexity = 0;
+
+            void SetMinDifficulty(int Difficulty)
+            {
+                if (Difficulty > Complexity)
+                {
+                    Complexity = Difficulty;
+                }
+            }
+
+            for (var i = 0; i < SolveInstructions.Count; i++)
+            {
+                switch (SolveInstructions[i].Type)
+                {
+                    case LogType.Guess:
+                        return Difficulty.Expert;
+
+                    case LogType.RowBox or LogType.ColumnBox
+                        or LogType.PointingPairTripleRow or LogType.PointingPairTripleColumn
+                        or LogType.HiddenPairRow or LogType.HiddenPairColumn or LogType.HiddenPairSection
+                        or LogType.NakedPairRow or LogType.NakedPairColumn or LogType.NakedPairSection:
+                        SetMinDifficulty((int)Difficulty.Intermediate);
+                        break;
+
+                    case LogType.HiddenSingleRow or LogType.HiddenSingleColumn or LogType.HiddenSingleSection:
+                        SetMinDifficulty((int)Difficulty.Easy);
+                        break;
+
+                    case LogType.Single:
+                        SetMinDifficulty((int)Difficulty.Simple);
+                        break;
+                }
+            }
+
+            return (Difficulty)Complexity;
         }
         #endregion
 
@@ -279,12 +317,12 @@ namespace Consolio.Sudoku
         {
             if (Solution[Position] != 0)
             {
-                throw new Exception("Marking position that already has been marked.");
+                throw new InvalidOperationException("Marking position that already has been marked.");
             }
 
             if (SolutionRound[Position] != 0)
             {
-                throw new Exception("Marking position that was marked another round.");
+                throw new InvalidOperationException("Marking position that was marked another round.");
             }
 
             var ValueIndex = Value - 1;
@@ -293,7 +331,7 @@ namespace Consolio.Sudoku
             var PossibleIndex = GetPossibilityIndex(ValueIndex, Position);
             if (Possibilities[PossibleIndex] != 0)
             {
-                throw new Exception("Marking impossible position.");
+                throw new InvalidOperationException("Marking impossible position.");
             }
 
             SolutionRound[Position] = Round;
@@ -378,7 +416,7 @@ namespace Consolio.Sudoku
             }
         }
 
-        
+
         private bool Solve(int Round)
         {
             LastSolveRound = Round;
@@ -412,7 +450,7 @@ namespace Consolio.Sudoku
             }
             return false;
         }
-        
+
         private bool Reset()
         {
             Array.Clear(Solution);
@@ -447,7 +485,7 @@ namespace Consolio.Sudoku
             }
             return true;
         }
-        
+
         private bool IsImpossible()
         {
             for (var Position = 0; Position < FieldSize; Position++)
@@ -1366,6 +1404,18 @@ namespace Consolio.Sudoku
             return false;
         }
 
+
+        private int CountSolutions(bool LimitToTwo)
+        {
+            var Record = RecordHistory;
+            RecordHistory = false;
+
+            Reset();
+            var SolutionCount = CountSolutions(2, LimitToTwo);
+
+            RecordHistory = Record;
+            return SolutionCount;
+        }
         
         private int CountSolutions(int Round, bool LimitToTwo)
         {
@@ -1400,7 +1450,7 @@ namespace Consolio.Sudoku
             RollbackRound(Round);
             return Solutions;
         }
-        
+
         private int CountPossibilities(int Position)
         {
             var Count = 0;
@@ -1415,7 +1465,7 @@ namespace Consolio.Sudoku
 
             return Count;
         }
-        
+
         private int FindPositionWithFewestPossibilities()
         {
             var MinPossibilities = 10;
@@ -1448,59 +1498,20 @@ namespace Consolio.Sudoku
             return BestPosition;
         }
         
-        
-        private Difficulty GetDifficulty()
-        {
-            var Complexity = 0;
 
-            void SetMinDifficulty(int Difficulty)
-            {
-                if (Difficulty > Complexity)
-                {
-                    Complexity = Difficulty;
-                }
-            }
-
-            for (var i = 0; i < SolveInstructions.Count; i++)
-            {
-                switch (SolveInstructions[i].Type)
-                {
-                    case LogType.Guess:
-                        return Difficulty.Expert;
-
-                    case LogType.RowBox or LogType.ColumnBox
-                        or LogType.PointingPairTripleRow or LogType.PointingPairTripleColumn
-                        or LogType.HiddenPairRow or LogType.HiddenPairColumn or LogType.HiddenPairSection
-                        or LogType.NakedPairRow or LogType.NakedPairColumn or LogType.NakedPairSection:
-                        SetMinDifficulty((int)Difficulty.Intermediate);
-                        break;
-
-                    case LogType.HiddenSingleRow or LogType.HiddenSingleColumn or LogType.HiddenSingleSection:
-                        SetMinDifficulty((int)Difficulty.Easy);
-                        break;
-
-                    case LogType.Single:
-                        SetMinDifficulty((int)Difficulty.Simple);
-                        break;
-                }
-            }
-
-            return (Difficulty)Complexity;
-        }
-        
         private Symmetry GetRandomSymmetry()
         {
             return Random.Next(4) switch
             {
-                 0 => Symmetry.Rotate90,
-                 1 => Symmetry.Rotate180,
-                 2 => Symmetry.Mirror,
-                 3 => Symmetry.Flip,
-                 _  => throw new ArgumentOutOfRangeException()
+                0 => Symmetry.Rotate90,
+                1 => Symmetry.Rotate180,
+                2 => Symmetry.Mirror,
+                3 => Symmetry.Flip,
+                _ => throw new ArgumentOutOfRangeException()
             };
         }
         #endregion
-        
+
         #region StaticMethods
         private static int CellToColumn(int Cell)
         {

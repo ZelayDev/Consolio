@@ -10,7 +10,8 @@ namespace Consolio
         private static readonly GameFactory[] GameFactories =
         [
             new("Tetromino", static Manager => new Tetromino.Tetromino(Manager)),
-            new("Snake", static Manager => new Snake.Snake(Manager))
+            new("Snake", static Manager => new Snake.Snake(Manager)),
+            new("Sudoku", static Manager => new Sudoku.Sudoku(Manager))
         ];
 
         private static readonly string[] HeaderLines =
@@ -32,7 +33,7 @@ namespace Consolio
 
         private Vector2Int Start;
         #endregion
-        
+
         #region Properties
         public override bool AutoScreenCheck => true;
         #endregion
@@ -115,7 +116,7 @@ namespace Consolio
         private async Task DrawMenu(Vector2Int ScreenSize)
         {
             await CheckScreen();
-            
+
             var Theme   = this.Theme;
             var Builder = new StringBuilder(512);
 
@@ -155,7 +156,7 @@ namespace Consolio
             DrawMenu(Builder, MenuStart.X, MenuStart.Y);
 
             Builder.ResetColor();
-            
+
             Console.Clear();
             await Console.Out.WriteAsync(Builder);
         }
